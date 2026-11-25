@@ -26,9 +26,9 @@ AUTO_AFK_ON_BOOT=true
 
 # 4 ta Ovoz Berish (Vote) Saytlari
 VOTE_1_URL=https://minecraft-mp.com/server/350645/vote/
-VOTE_2_URL=
-VOTE_3_URL=
-VOTE_4_URL=
+VOTE_2_URL=https://minecraftservers.org/vote/684238
+VOTE_3_URL=https://www.bestserversminecraft.net/server/471/allaysmp?tab=vote
+VOTE_4_URL=https://serverlist.net/server/allaysmp
 COOLDOWN_HOURS=15.0
 
 # Render Veb & Anti-Sleep

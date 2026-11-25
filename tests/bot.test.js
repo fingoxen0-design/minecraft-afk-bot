@@ -1,9 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
 const Minecraft247Bot = require('../bot');
 
+const testVoteState = path.resolve(__dirname, 'test_bot_vote_state.json');
+
+function cleanup() {
+  if (fs.existsSync(testVoteState)) fs.unlinkSync(testVoteState);
+  if (fs.existsSync(`${testVoteState}.tmp`)) fs.unlinkSync(`${testVoteState}.tmp`);
+}
+
 test('Minecraft247Bot - initialization and status', () => {
-  const bot = new Minecraft247Bot();
+  cleanup();
+  const bot = new Minecraft247Bot({ voteStateFile: testVoteState });
   const status = bot.getSystemStatus();
 
   assert.strictEqual(status.bot.status, 'stopped');
@@ -15,10 +25,12 @@ test('Minecraft247Bot - initialization and status', () => {
   assert.ok(Array.isArray(status.bots));
   assert.strictEqual(status.bots.length, 1);
   assert.strictEqual(status.bots[0].username, 'Gotto');
+  cleanup();
 });
 
 test('Minecraft247Bot - web actions routing and shards', () => {
-  const bot = new Minecraft247Bot();
+  cleanup();
+  const bot = new Minecraft247Bot({ voteStateFile: testVoteState });
 
   // Test vote recording via web action
   const voteRes = bot.handleWebAction('/api/vote/record', { vote_id: 1 });
@@ -49,6 +61,7 @@ test('Minecraft247Bot - web actions routing and shards', () => {
   assert.strictEqual(typeof status.shards.total, 'number');
 
   bot.stop();
+  cleanup();
 });
 
 test('SingleBotInstance - Velocity queue protection blocks chat and allows force', () => {

@@ -782,15 +782,15 @@ class SingleBotInstance {
 }
 
 class Minecraft247Bot {
-  constructor() {
-    this.accounts = config.BOT_ACCOUNTS || [
+  constructor(options = {}) {
+    this.accounts = options.accounts || config.BOT_ACCOUNTS || [
       { username: config.MC_USERNAME || 'Gotto', password: config.MC_PASSWORD || 'bunyod' }
     ];
     this.bots = this.accounts.map(acc => new SingleBotInstance(acc, this));
     this.primaryBot = this.bots[0];
 
     // 4x Vote Tracker
-    this.tracker = new VoteTracker();
+    this.tracker = options.tracker || new VoteTracker(options.voteStateFile);
 
     // Shard Tracker (Doimiy AFK shard monitoring)
     this.shardTracker = new ShardTracker();

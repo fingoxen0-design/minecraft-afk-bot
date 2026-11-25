@@ -59,3 +59,13 @@ test('VoteTracker - 4 independent slots', () => {
   assert.strictEqual(summary.ready_count, 3);
   cleanup();
 });
+
+test('VoteTracker - default configured vote URLs', () => {
+  cleanup();
+  const tracker = new VoteTracker(testStateFile);
+  assert.strictEqual(tracker.getVoteUrl(1), 'https://minecraft-mp.com/server/350645/vote/');
+  assert.strictEqual(tracker.getVoteUrl(2), 'https://minecraftservers.org/vote/684238');
+  assert.strictEqual(tracker.getVoteUrl(3), 'https://www.bestserversminecraft.net/server/471/allaysmp?tab=vote');
+  assert.strictEqual(tracker.getVoteUrl(4), 'https://serverlist.net/server/allaysmp');
+  cleanup();
+});

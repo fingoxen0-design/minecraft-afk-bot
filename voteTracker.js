@@ -30,8 +30,8 @@ class VoteTracker {
       },
       "3": {
         id: 3,
-        name: "Vote Server #3",
-        url: config.VOTE_3_URL || "",
+        name: "BestServersMinecraft (#3)",
+        url: config.VOTE_3_URL || "https://www.bestserversminecraft.net/server/471/allaysmp?tab=vote",
         cooldown_hours: 24.0,
         last_vote_timestamp: 0,
         next_vote_timestamp: 0,
@@ -40,8 +40,8 @@ class VoteTracker {
       },
       "4": {
         id: 4,
-        name: "Vote Server #4",
-        url: config.VOTE_4_URL || "",
+        name: "ServerList.net (#4)",
+        url: config.VOTE_4_URL || "https://serverlist.net/server/allaysmp",
         cooldown_hours: 24.0,
         last_vote_timestamp: 0,
         next_vote_timestamp: 0,
@@ -69,6 +69,12 @@ class VoteTracker {
           if (this.state.votes[key][subKey] === undefined) {
             this.state.votes[key][subKey] = subVal;
           }
+        }
+        if (!this.state.votes[key].url && defaultVal.url) {
+          this.state.votes[key].url = defaultVal.url;
+        }
+        if ((!this.state.votes[key].name || this.state.votes[key].name.startsWith('Vote Server #')) && defaultVal.name) {
+          this.state.votes[key].name = defaultVal.name;
         }
       }
     }
