@@ -146,7 +146,7 @@ class SingleBotInstance {
 
     // Ping & Network State
     this.measuredPing = 35;
-    this.startPingMeasurement();
+    this.pingInterval = null; // start() da ishga tushadi (require/konstruktor tarmoqqa ulanmasligi uchun)
 
     // Captcha & Safety State
     this.hasLoggedIn = false;
@@ -247,6 +247,7 @@ class SingleBotInstance {
   }
 
   startPingMeasurement(intervalMs = 8000) {
+    if (this.pingInterval) return;
     const net = require('net');
     const measure = () => {
       const start = Date.now();
@@ -488,6 +489,8 @@ class SingleBotInstance {
     if (this.bot) {
       this.cleanup();
     }
+
+    this.startPingMeasurement();
 
     const sessionId = this.sessionManager.startNewSession('bot_start');
     this.currentServer = 'lobby';
@@ -784,7 +787,7 @@ class SingleBotInstance {
 class Minecraft247Bot {
   constructor(options = {}) {
     this.accounts = options.accounts || config.BOT_ACCOUNTS || [
-      { username: config.MC_USERNAME || 'Gotto', password: config.MC_PASSWORD || 'bunyod' }
+      { username: config.MC_USERNAME || 'Gotto', password: config.MC_PASSWORD || '' }
     ];
     this.bots = this.accounts.map(acc => new SingleBotInstance(acc, this));
     this.primaryBot = this.bots[0];

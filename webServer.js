@@ -3,6 +3,7 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const url = require('url');
+const crypto = require('crypto');
 const config = require('./config');
 
 class LogBuffer {
@@ -82,6 +83,18 @@ function getDashboardHtml() {
 }
 const HTML_DASHBOARD = getDashboardHtml();
 
+const MAX_POST_BODY_BYTES = 64 * 1024;
+
+// Parolni vaqtga bog'liq bo'lmagan usulda solishtirish (timing attack'dan himoya)
+function safeEqual(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string' || !expected) return false;
+  const a = crypto.createHash('sha256').update(provided, 'utf8').digest();
+  const b = crypto.createHash('sha256').update(expected, 'utf8').digest();
+  // Hash'lar bir xil uzunlikda, lekin uzunlik farqini ham alohida tekshiramiz
+  const sameLength = Buffer.byteLength(provided, 'utf8') === Buffer.byteLength(expected, 'utf8');
+  return crypto.timingSafeEqual(a, b) && sameLength;
+}
+
 class WebServer {
   constructor(port = config.PORT, host = config.HOST, getStatusCallback = null, actionCallback = null, supervisor = null) {
     this.port = port;
@@ -92,9 +105,19 @@ class WebServer {
     this.server = null;
     this.startTime = Date.now();
     this.keepAliveTimer = null;
+    this.dashboardPassword = typeof config.DASHBOARD_PASSWORD === 'string' ? config.DASHBOARD_PASSWORD : '';
+  }
+
+  isAuthorized(req) {
+    const header = req.headers['x-dashboard-password'];
+    const provided = Array.isArray(header) ? header[0] : header;
+    return safeEqual(provided || '', this.dashboardPassword);
   }
 
   start() {
+    if (!this.dashboardPassword) {
+      console.log('[WebServer] OGOHLANTIRISH: DASHBOARD_PASSWORD o\'rnatilmagan! Dashboard boshqaruvi (POST) o\'chirilgan, ma\'lumotlar esa parolsiz ochiq. .env faylida DASHBOARD_PASSWORD ni belgilang.');
+    }
     this.server = http.createServer((req, res) => {
       const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const cleanPath = parsedUrl.pathname.replace(/\/$/, '') || '/';
@@ -110,6 +133,8 @@ class WebServer {
         res.end(body);
       };
 
+      const unauthorized = () => sendJson(401, { success: false, error: 'Ruxsat yo\'q: dashboard paroli noto\'g\'ri yoki kiritilmagan' });
+
       // GET va HEAD so'rovlar
       if (req.method === 'GET' || isHead) {
         if (cleanPath === '/' || cleanPath === '/logs' || cleanPath === '/dashboard') {
@@ -121,6 +146,13 @@ class WebServer {
           });
           if (isHead) { res.end(); return; }
           res.end(body);
+          return;
+        }
+
+        // Bot ma'lumotlarini ochuvchi barcha /api/* GET endpointlari parol talab qiladi
+        // (parol o'rnatilmagan bo'lsa, faqat o'qish uchun ochiq qoladi)
+        if (cleanPath.startsWith('/api/') && this.dashboardPassword && !this.isAuthorized(req)) {
+          unauthorized();
           return;
         }
 
@@ -200,9 +232,43 @@ class WebServer {
 
       // POST so'rovlar
       if (req.method === 'POST') {
-        let bodyRaw = '';
-        req.on('data', chunk => { bodyRaw += chunk; });
+        if (!this.dashboardPassword) {
+          req.resume();
+          sendJson(403, { success: false, error: 'Boshqaruv o\'chirilgan: serverda DASHBOARD_PASSWORD o\'rnatilmagan. Avval .env faylida parolni belgilang.' });
+          return;
+        }
+        if (!this.isAuthorized(req)) {
+          req.resume();
+          unauthorized();
+          return;
+        }
+
+        const declaredLength = parseInt(req.headers['content-length'] || '0', 10);
+        if (declaredLength > MAX_POST_BODY_BYTES) {
+          req.resume();
+          res.setHeader('Connection', 'close');
+          sendJson(413, { success: false, error: 'So\'rov hajmi juda katta (maksimum 64 KB)' });
+          return;
+        }
+
+        const chunks = [];
+        let received = 0;
+        let aborted = false;
+        req.on('data', chunk => {
+          if (aborted) return;
+          received += chunk.length;
+          if (received > MAX_POST_BODY_BYTES) {
+            aborted = true;
+            res.setHeader('Connection', 'close');
+            sendJson(413, { success: false, error: 'So\'rov hajmi juda katta (maksimum 64 KB)' });
+            req.resume();
+            return;
+          }
+          chunks.push(chunk);
+        });
         req.on('end', () => {
+          if (aborted) return;
+          const bodyRaw = Buffer.concat(chunks).toString('utf-8');
           let payload = {};
           if (bodyRaw) {
             try { payload = JSON.parse(bodyRaw); } catch (_) {}

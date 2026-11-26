@@ -1,4 +1,5 @@
-const { test, describe } = require('node:test');
+process.env.MC_PASSWORD = process.env.MC_PASSWORD || 'testpass';
+const { test, describe, after } = require('node:test');
 const assert = require('node:assert/strict');
 const EventEmitter = require('events');
 const Minecraft247Bot = require('../bot');
@@ -8,6 +9,9 @@ describe('Full Lifecycle Integration - Connect -> Lobby -> Queue -> Economy -> A
   test('Simulated Minecraft Server packet flow through SingleBotInstance', async () => {
     const supervisor = new Minecraft247Bot();
     const instance = supervisor.primaryBot;
+    // Never open a real Minecraft connection; release all timers when done
+    instance.start = () => {};
+    after(() => supervisor.stop());
 
     // Mock Mineflayer bot with EventEmitter
     const mockBot = new EventEmitter();

@@ -2,7 +2,22 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const Minecraft247Bot = require('../bot');
+const RealMinecraft247Bot = require('../bot');
+
+// Track every supervisor created so timers/sockets are released at the end
+const createdBots = [];
+class Minecraft247Bot extends RealMinecraft247Bot {
+  constructor(...args) {
+    super(...args);
+    // Never open a real Minecraft connection from unit tests
+    this.bots.forEach(b => { b.start = () => {}; });
+    createdBots.push(this);
+  }
+}
+
+test.after(() => {
+  createdBots.forEach(b => b.stop());
+});
 
 const testVoteState = path.resolve(__dirname, 'test_bot_vote_state.json');
 

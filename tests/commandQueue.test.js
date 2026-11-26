@@ -55,11 +55,11 @@ describe('CommandQueue - Priorities & Velocity Queue Lock', () => {
     assert.equal(blocked.includes('hello during queue'), true);
 
     // Majburiy xabar (masalan: ichki tizim signali) - o'tishi kerak
-    const res2 = queue.enqueue('/login bunyod', { force: true });
+    const res2 = queue.enqueue('/login testpass', { force: true });
     assert.equal(res2, true);
 
     await new Promise(r => setTimeout(r, 40));
-    assert.deepEqual(executed, ['/login bunyod']);
+    assert.deepEqual(executed, ['/login testpass']);
 
     // Navbat ochilganda oddiy xabarlar o'tadi
     queue.setLock(false);

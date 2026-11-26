@@ -21,7 +21,7 @@ MC_PORT=25565
 MC_VERSION=1.21.1
 MC_SUBSERVER=economy
 MC_USERNAME=Gotto
-MC_PASSWORD=bunyod
+MC_PASSWORD=parolingizni-shu-yerga-yozing
 AUTO_AFK_ON_BOOT=true
 
 # 4 ta Ovoz Berish (Vote) Saytlari
@@ -36,6 +36,9 @@ PORT=8080
 RENDER_EXTERNAL_URL=https://minecraft-afk-bot-y7ak.onrender.com
 ENABLE_KEEP_ALIVE=true
 KEEP_ALIVE_INTERVAL=600
+
+# Dashboard paroli (majburiy: bo'sh bo'lsa, dashboard orqali boshqarish o'chiriladi)
+DASHBOARD_PASSWORD=change-me-to-a-long-random-secret
 ```
 
 ---

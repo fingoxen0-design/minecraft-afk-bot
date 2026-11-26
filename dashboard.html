@@ -590,6 +590,80 @@
         </div>
     </header>
     <script>
+        // ===== Dashboard autentifikatsiyasi =====
+        (function () {
+            var STORAGE_KEY = 'dashboardPassword';
+            var memPassword = null;
+            var reprompted = false;
+
+            function loadPassword() {
+                if (memPassword) return memPassword;
+                try { memPassword = window.localStorage.getItem(STORAGE_KEY) || null; } catch (e) {}
+                return memPassword;
+            }
+            function savePassword(pw) {
+                memPassword = pw || null;
+                try {
+                    if (pw) window.localStorage.setItem(STORAGE_KEY, pw);
+                    else window.localStorage.removeItem(STORAGE_KEY);
+                } catch (e) {}
+            }
+            function askPassword(message) {
+                var pw = null;
+                try { pw = window.prompt(message || 'Dashboard parolini kiriting:'); } catch (e) {}
+                if (pw) savePassword(pw);
+                return pw;
+            }
+
+            if (!loadPassword()) askPassword('Dashboard parolini kiriting:');
+
+            function isApiUrl(input) {
+                var u = (typeof input === 'string') ? input : (input && input.url) || '';
+                try {
+                    var parsed = new URL(u, window.location.href);
+                    return parsed.origin === window.location.origin && parsed.pathname.indexOf('/api/') === 0;
+                } catch (e) { return false; }
+            }
+
+            var originalFetch = window.fetch.bind(window);
+            function withAuth(init) {
+                var opts = Object.assign({}, init || {});
+                var headers = new Headers(opts.headers || {});
+                var pw = loadPassword();
+                if (pw) headers.set('x-dashboard-password', pw);
+                opts.headers = headers;
+                return opts;
+            }
+
+            window.fetch = function (input, init) {
+                if (!isApiUrl(input)) return originalFetch(input, init);
+                return originalFetch(input, withAuth(init)).then(function (res) {
+                    if (res.status !== 401) return res;
+                    savePassword(null);
+                    if (reprompted) return res; // har sahifa yuklanishida faqat bitta qayta so'rov
+                    reprompted = true;
+                    var pw = askPassword('Parol noto\'g\'ri yoki eskirgan. Dashboard parolini qayta kiriting:');
+                    if (!pw) return res;
+                    return originalFetch(input, withAuth(init));
+                });
+            };
+
+            // <img> sarlavha yubora olmaydi: rasmni fetch orqali olib blob URL sifatida qo'yamiz
+            var lastBlobUrl = null;
+            window.loadAuthImage = function (imgEl, src) {
+                if (!imgEl) return;
+                window.fetch(src, { cache: 'no-store' })
+                    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+                    .then(function (blob) {
+                        if (lastBlobUrl) { try { URL.revokeObjectURL(lastBlobUrl); } catch (e) {} }
+                        lastBlobUrl = URL.createObjectURL(blob);
+                        imgEl.src = lastBlobUrl;
+                    })
+                    .catch(function (e) { console.error('Captcha rasm yuklash xatosi:', e); });
+            };
+        })();
+    </script>
+    <script>
         window.switchTab = function(name) {
             try {
                 document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -617,7 +691,7 @@
             <span style="font-size: 12px; color: #8b949e;">Server 30 soniya kutadi</span>
         </div>
         <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
-            <img id="captcha-img" src="/api/captcha.png" alt="Captcha Xaritasi" style="width: 256px; height: 256px; image-rendering: pixelated; border: 2px solid #58a6ff; border-radius: 6px; background: #fff;">
+            <img id="captcha-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Captcha Xaritasi" style="width: 256px; height: 256px; image-rendering: pixelated; border: 2px solid #58a6ff; border-radius: 6px; background: #fff;">
             <div style="display: flex; flex-direction: column; gap: 12px; max-width: 340px;">
                 <p style="font-size: 13px; color: #c9d1d9;">Xaritadagi <b>4 ta belgi</b>ni yozing va Yuborishni bosing (yoki Enter):</p>
                 <div style="display: flex; gap: 8px;">
@@ -1183,7 +1257,7 @@
                                 if (label) label.innerText = '(' + pendingBot.username + ')';
                                 if (banner.style.display !== 'block') {
                                     banner.style.display = 'block';
-                                    document.getElementById('captcha-img').src = '/api/captcha.png?bot=' + encodeURIComponent(pendingBot.username) + '&t=' + Date.now();
+                                    loadAuthImage(document.getElementById('captcha-img'), '/api/captcha.png?bot=' + encodeURIComponent(pendingBot.username) + '&t=' + Date.now());
                                     setTimeout(() => { document.getElementById('captcha-input').focus(); }, 150);
                                 }
                                 triggerCaptchaAlert(pendingBot.username);
@@ -1215,7 +1289,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ bot: 'all' })
             }).then(r => r.json()).then(res => {
-                showToast(res.message || "AFK zanjiri ishga tushirildi!");
+                showToast(res.message || res.error || "AFK zanjiri ishga tushirildi!");
                 fetchLogs();
             }).catch(e => {
                 showToast("Xatolik: " + e.message);
@@ -1228,7 +1302,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' }
             }).then(r => r.json()).then(res => {
-                showToast(res.message || "/shards yuborildi!");
+                showToast(res.message || res.error || "/shards yuborildi!");
                 fetchLogs();
             }).catch(e => {
                 showToast("Xatolik: " + e.message);
@@ -1246,9 +1320,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ code: code, bot: activeCaptchaBot || null })
             }).then(r => r.json()).then(d => {
-                fb.innerText = d.message || 'Yuborildi!';
+                fb.innerText = d.message || d.error || 'Yuborildi!';
                 input.value = '';
-                showToast(d.message || "Captcha kodi yuborildi!");
+                showToast(d.message || d.error || "Captcha kodi yuborildi!");
                 fetchLogs();
             }).catch(e => {
                 fb.innerText = 'Xatolik: ' + e.message;
@@ -1260,7 +1334,10 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ vote_id: slotId })
-            }).then(() => {
+            }).then(r => {
+                if (!r.ok) {
+                    return r.json().catch(() => ({})).then(d => showToast("Xatolik: " + (d.error || ('HTTP ' + r.status))));
+                }
                 showToast("✅ Vote #" + slotId + " qayd etildi!");
                 fetchLogs();
             });
@@ -1270,7 +1347,7 @@
             fetch('/api/bot/' + action, { method: 'POST' })
                 .then(r => r.json())
                 .then(res => {
-                    showToast(res.message || "Bajarildi");
+                    showToast(res.message || res.error || "Bajarildi");
                     fetchLogs();
                 });
         }
@@ -1287,7 +1364,7 @@
                 body: JSON.stringify({ text: text, bot: target })
             }).then(r => r.json()).then(res => {
                 inp.value = '';
-                showToast(res.message || "Xabar yuborildi");
+                showToast(res.message || res.error || "Xabar yuborildi");
                 fetchLogs();
             });
         }
@@ -1301,7 +1378,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text: cmd, bot: target })
             }).then(r => r.json()).then(res => {
-                showToast(res.message || "Yuborildi: " + cmd);
+                showToast(res.message || res.error || "Yuborildi: " + cmd);
                 fetchLogs();
             });
         }

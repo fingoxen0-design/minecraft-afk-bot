@@ -1,7 +1,44 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
+const config = require('../config');
 const { WebServer } = require('../webServer');
+
+const TEST_PASSWORD = 'test-only-password';
+
+function withPassword(pw, fn) {
+  const prev = config.DASHBOARD_PASSWORD;
+  config.DASHBOARD_PASSWORD = pw;
+  try { return fn(); } finally { config.DASHBOARD_PASSWORD = prev; }
+}
+
+function waitListening(ws) {
+  return new Promise(r => ws.server.listening ? r() : ws.server.once('listening', r));
+}
+
+function request(url, { method = 'GET', headers = {}, body = null } = {}) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const req = http.request({
+      hostname: parsed.hostname,
+      port: parsed.port,
+      path: parsed.pathname + parsed.search,
+      method,
+      headers: Object.assign({ Connection: 'close' }, body != null ? { 'Content-Length': Buffer.byteLength(body) } : {}, headers)
+    }, (res) => {
+      let raw = '';
+      res.on('data', chunk => { raw += chunk; });
+      res.on('end', () => {
+        let json = null;
+        try { json = JSON.parse(raw); } catch (_) {}
+        resolve({ status: res.statusCode, body: json, raw });
+      });
+    });
+    req.on('error', reject);
+    if (body != null) req.write(body);
+    req.end();
+  });
+}
 
 function get(url) {
   return new Promise((resolve, reject) => {
@@ -13,7 +50,7 @@ function get(url) {
   });
 }
 
-function post(url, data) {
+function post(url, data, password = TEST_PASSWORD) {
   return new Promise((resolve, reject) => {
     const postData = JSON.stringify(data);
     const parsed = new URL(url);
@@ -24,7 +61,9 @@ function post(url, data) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(postData)
+        'Content-Length': Buffer.byteLength(postData),
+        'x-dashboard-password': password,
+        Connection: 'close'
       }
     }, (res) => {
       let body = '';
@@ -38,7 +77,7 @@ function post(url, data) {
 }
 
 test('WebServer - GET /health and /logs', async () => {
-  const ws = new WebServer(55541, '127.0.0.1', () => ({ botStatus: 'afk_active' }), null);
+  const ws = withPassword(TEST_PASSWORD, () => new WebServer(55541, '127.0.0.1', () => ({ botStatus: 'afk_active' }), null));
   ws.start();
 
   await new Promise(r => setTimeout(r, 100));
@@ -78,7 +117,7 @@ test('WebServer - POST actions and new AFK recovery & shards routing', async () 
     return { success: false };
   };
 
-  const ws = new WebServer(55542, '127.0.0.1', null, actionHandler);
+  const ws = withPassword(TEST_PASSWORD, () => new WebServer(55542, '127.0.0.1', null, actionHandler));
   ws.start();
 
   await new Promise(r => setTimeout(r, 100));
@@ -98,6 +137,71 @@ test('WebServer - POST actions and new AFK recovery & shards routing', async () 
     assert.strictEqual(res3.status, 200);
     assert.strictEqual(res3.body.success, true);
     assert.strictEqual(res3.body.message, 'Shards check triggered');
+  } finally {
+    ws.stop();
+  }
+});
+
+test('WebServer auth - password set: /health public, data/POST protected', async () => {
+  const calls = [];
+  const handler = (p, payload) => { calls.push({ p, payload }); return { success: true, path: p }; };
+  const ws = withPassword(TEST_PASSWORD, () => new WebServer(55543, '127.0.0.1', () => ({ botStatus: 'ok' }), handler));
+  ws.start();
+  await waitListening(ws);
+  const base = 'http://127.0.0.1:55543';
+  try {
+    const health = await request(base + '/health');
+    assert.strictEqual(health.status, 200);
+    assert.strictEqual(health.body.status, 'healthy');
+
+    const page = await request(base + '/');
+    assert.strictEqual(page.status, 200);
+    assert.ok(page.raw.includes('x-dashboard-password'));
+
+    assert.strictEqual((await request(base + '/api/logs')).status, 401);
+    assert.strictEqual((await request(base + '/api/captcha.png')).status, 401);
+    assert.strictEqual((await request(base + '/api/raw_map.bin')).status, 401);
+    assert.strictEqual((await request(base + '/api/logs', { headers: { 'x-dashboard-password': 'wrong' } })).status, 401);
+    const logsOk = await request(base + '/api/logs', { headers: { 'x-dashboard-password': TEST_PASSWORD } });
+    assert.strictEqual(logsOk.status, 200);
+    assert.ok(Array.isArray(logsOk.body.logs));
+
+    const noPw = await request(base + '/api/bot/chat', { method: 'POST', body: '{"text":"hi"}' });
+    assert.strictEqual(noPw.status, 401);
+    assert.strictEqual(noPw.body.success, false);
+    const wrongPw = await request(base + '/api/bot/stop', { method: 'POST', body: '{}', headers: { 'x-dashboard-password': TEST_PASSWORD + 'x' } });
+    assert.strictEqual(wrongPw.status, 401);
+    assert.strictEqual(calls.length, 0, 'action callback must not run without valid password');
+
+    const ok = await request(base + '/api/bot/chat', { method: 'POST', body: '{"text":"hi"}', headers: { 'x-dashboard-password': TEST_PASSWORD } });
+    assert.strictEqual(ok.status, 200);
+    assert.strictEqual(ok.body.path, '/api/bot/chat');
+    assert.deepStrictEqual(calls, [{ p: '/api/bot/chat', payload: { text: 'hi' } }]);
+
+    const big = '{"text":"' + 'a'.repeat(70 * 1024) + '"}';
+    const tooBig = await request(base + '/api/bot/chat', { method: 'POST', body: big, headers: { 'x-dashboard-password': TEST_PASSWORD } });
+    assert.strictEqual(tooBig.status, 413);
+    assert.strictEqual(calls.length, 1);
+  } finally {
+    ws.stop();
+  }
+});
+
+test('WebServer auth - no password configured: GET readable, POST refused with 403', async () => {
+  let called = false;
+  const ws = withPassword('', () => new WebServer(55544, '127.0.0.1', () => ({}), () => { called = true; return { success: true }; }));
+  ws.start();
+  await waitListening(ws);
+  const base = 'http://127.0.0.1:55544';
+  try {
+    assert.strictEqual((await request(base + '/health')).status, 200);
+    assert.strictEqual((await request(base + '/api/logs')).status, 200);
+    const r = await request(base + '/api/bot/start', { method: 'POST', body: '{}' });
+    assert.strictEqual(r.status, 403);
+    assert.ok(/DASHBOARD_PASSWORD/.test(r.body.error));
+    const r2 = await request(base + '/api/bot/chat', { method: 'POST', body: '{"text":"x"}', headers: { 'x-dashboard-password': '' } });
+    assert.strictEqual(r2.status, 403);
+    assert.strictEqual(called, false);
   } finally {
     ws.stop();
   }

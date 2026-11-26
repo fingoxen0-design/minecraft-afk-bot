@@ -50,7 +50,7 @@ function parseArgs() {
     host: process.env.DEFAULT_MC_HOST || 'allaysmp.pro',
     port: parseInt(process.env.DEFAULT_MC_PORT || '25565', 10),
     username: process.env.DEFAULT_MC_USERNAME || 'Gotto',
-    password: process.env.DEFAULT_MC_PASSWORD || 'bunyod',
+    password: process.env.DEFAULT_MC_PASSWORD || '',
     version: process.env.DEFAULT_MC_VERSION || '1.21.4', // auto-detect or version string
     subserver: process.env.DEFAULT_MC_SUBSERVER || 'economy',
     antiKick: true,
