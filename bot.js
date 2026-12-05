@@ -127,10 +127,18 @@ class SingleBotInstance {
 
     // 5. Recovery Manager (Exponential backoff & Practice fallback)
     this.recoveryManager = new RecoveryManager({
-      initialDelayMs: 3000,
-      maxDelayMs: 60000,
+      initialDelayMs: 15000,
+      maxDelayMs: 300000,
       backoffFactor: 2.0
     });
+
+    // Qayta ulanish himoyasi: bir vaqtda faqat bitta taymer, ulanishlar orasida minimal oraliq
+    this.reconnectTimerId = null;
+    this.lastConnectAttemptAt = 0;
+    this.minConnectGapMs = 30000;
+    this.lobbyRecoveryPending = false;
+    this.lastAutoCommand = null;
+    this.lastAutoCommandAt = 0;
 
     // 6. AFK Manager (AFK verification & gentle anti-kick)
     this.afkManager = new AfkManager({
@@ -233,7 +241,7 @@ class SingleBotInstance {
       this.safeChat('/afk', true);
     });
     this.afkManager.on('requestShardCheck', () => {
-      if (this.isAfk && !this.commandQueue.isQueueLocked()) {
+      if (this.isAfk && !this.lobbyRecoveryPending && this.currentServer === config.MC_SUBSERVER && !this.commandQueue.isQueueLocked()) {
         console.log(`[Mineflayer:${this.username}] Avtomatik Shard balansi yangilanmoqda (/shards)...`);
         this.safeChat('/shards', true);
       }
@@ -322,7 +330,13 @@ class SingleBotInstance {
     }
     try {
       this.bot.chat(command);
-      console.log(`[Mineflayer:${this.username}] [CHAT_OUT] ${command}`);
+      if (/^\/(shards|afk)\b/i.test(command)) {
+        this.lastAutoCommand = command;
+        this.lastAutoCommandAt = Date.now();
+      }
+      // Parolni loglarda yashirish
+      const safeLog = command.replace(/^(\/(?:login|l|register|reg|changepassword)\s+).*/i, '$1****');
+      console.log(`[Mineflayer:${this.username}] [CHAT_OUT] ${safeLog}`);
     } catch (err) {
       console.error(`[Mineflayer:${this.username}] Chat yuborishda xatolik:`, err.message);
     }
@@ -486,6 +500,27 @@ class SingleBotInstance {
       this.manualStopped = false;
     }
 
+    // ANTIBOT "You logged in too fast" oldini olish: ulanishlar orasida minimal oraliq
+    const sinceLast = Date.now() - this.lastConnectAttemptAt;
+    if (this.lastConnectAttemptAt && sinceLast < this.minConnectGapMs) {
+      const waitMs = this.minConnectGapMs - sinceLast;
+      if (!this.deferredStartTimer) {
+        console.log(`[Mineflayer:${this.username}] ⏳ Oxirgi ulanishdan ${Math.round(sinceLast / 1000)}s o'tdi. ANTIBOT uchun ${Math.ceil(waitMs / 1000)}s keyin ulanadi.`);
+        this.deferredStartTimer = setTimeout(() => {
+          this.deferredStartTimer = null;
+          if (!this.manualStopped) this.start();
+        }, waitMs);
+      }
+      return;
+    }
+    if (this.deferredStartTimer) {
+      clearTimeout(this.deferredStartTimer);
+      this.deferredStartTimer = null;
+    }
+    this.lastConnectAttemptAt = Date.now();
+    this.reconnectTimerId = null;
+    this.lobbyRecoveryPending = false;
+
     if (this.bot) {
       this.cleanup();
     }
@@ -635,6 +670,9 @@ class SingleBotInstance {
       // 3. AFK Manager verifikatsiyasi
       this.afkManager.verifyAfkMessage(clean);
 
+      // 3.5. Economy'dan lobby'ga tushib qolishni aniqlash
+      this.detectLobbyFallback(clean, boundSessionId);
+
       // 4. Parol va Login so'rovlarini avtomatik bajarish
       if (!this.hasLoggedIn && this.password) {
         const lower = clean.toLowerCase();
@@ -694,15 +732,22 @@ class SingleBotInstance {
     });
 
     bot.on('kicked', (reason) => {
+      if (!this.sessionManager.isSessionValid(boundSessionId)) return;
       let rText = typeof reason === 'string' ? reason : JSON.stringify(reason);
       console.log(`[Mineflayer:${this.username}] 🚨 KICK: Serverdan chiqarildi! (${rText})`);
       this.stateManager.setConnectionState(CONNECTION_STATES.DISCONNECTED);
       this.stateManager.setBotState(BOT_STATES.RECOVERING, 'kicked');
       this.cleanup();
-      this.scheduleReconnect(this.recoveryManager.getBackoffDelay(), 'kick_recovery');
+      let delay = this.recoveryManager.getBackoffDelay();
+      // ANTIBOT kickidan keyin kamida 2 daqiqa kutish
+      if (/antibot|too fast|captcha|checked/i.test(rText)) {
+        delay = Math.max(delay, 120000);
+      }
+      this.scheduleReconnect(delay, 'kick_recovery');
     });
 
     bot.on('end', (reason) => {
+      if (!this.sessionManager.isSessionValid(boundSessionId)) return;
       console.log(`[Mineflayer:${this.username}] Aloqa uzildi (${reason || 'end'}).`);
       this.stateManager.setConnectionState(CONNECTION_STATES.DISCONNECTED);
       this.stateManager.setBotState(BOT_STATES.RECOVERING, 'end');
@@ -711,10 +756,12 @@ class SingleBotInstance {
     });
 
     bot.on('error', (err) => {
+      if (!this.sessionManager.isSessionValid(boundSessionId)) return;
       console.error(`[Mineflayer:${this.username}] Bot xatosi: ${err.message}`);
       if (['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND'].some(code => err.message.includes(code))) {
         this.cleanup();
-        this.scheduleReconnect(this.recoveryManager.getBackoffDelay(), 'network_error');
+        // Server o'chgan / restart: kamida 60s kutish
+        this.scheduleReconnect(Math.max(this.recoveryManager.getBackoffDelay(), 60000), 'network_error');
       }
     });
   }
@@ -725,15 +772,50 @@ class SingleBotInstance {
       return;
     }
 
+    // Bir vaqtda faqat bitta qayta ulanish taymeri
+    if (this.reconnectTimerId) {
+      console.log(`[Mineflayer:${this.username}] Qayta ulanish allaqachon rejalashtirilgan, takroriy so'rov e'tiborsiz (${reason}).`);
+      return;
+    }
+
+    // Tasodifiy qo'shimcha (jitter), ANTIBOT shubhasini kamaytirish uchun
+    delayMs = Math.round(delayMs + Math.random() * 5000);
+
     this.stateManager.setBotState(BOT_STATES.COOLDOWN, reason);
     console.log(`[Mineflayer:${this.username}] ⏳ ${Math.round(delayMs / 1000)} soniyadan keyin qayta ulanadi (Sabab: ${reason})...`);
 
     const boundSession = this.sessionManager.getCurrentSessionId();
-    this.sessionManager.setTimeout(() => {
+    this.reconnectTimerId = this.sessionManager.setTimeout(() => {
+      this.reconnectTimerId = null;
       if (!this.manualStopped) {
         this.start();
       }
     }, delayMs, boundSession);
+  }
+
+  detectLobbyFallback(clean, boundSessionId) {
+    if (this.lobbyRecoveryPending || this.isQueueWaiting || !config.MC_SUBSERVER) return;
+
+    const kickedToLobby = /you were kicked from\s+\S+/i.test(clean);
+    const unknownAfterAuto = /unknown or incomplete command/i.test(clean) &&
+      this.lastAutoCommand && (Date.now() - this.lastAutoCommandAt < 10000);
+
+    if (!kickedToLobby && !unknownAfterAuto) return;
+
+    console.warn(`[Mineflayer:${this.username}] ⚠️ Bot lobby'ga tushib qoldi ("${clean.slice(0, 80)}"). 20s dan keyin /server ${config.MC_SUBSERVER} qayta yuboriladi.`);
+    this.lobbyRecoveryPending = true;
+    this.afkManager.stopMonitoring();
+    this.isAfk = false;
+    this.currentServer = 'lobby';
+    this.stateManager.setBotState(BOT_STATES.LOBBY, 'lobby_fallback');
+
+    this.sessionManager.setTimeout(() => {
+      this.lobbyRecoveryPending = false;
+      if (this.isQueueWaiting) return;
+      console.log(`[Mineflayer:${this.username}] Lobby dan ${config.MC_SUBSERVER} ga qaytish (/server ${config.MC_SUBSERVER})...`);
+      this.safeChat(`/server ${config.MC_SUBSERVER}`, true);
+      this.startQueueWait(80000);
+    }, 20000, boundSessionId);
   }
 
   reconnect(delayMs = 1000, reason = 'manual') {
@@ -773,6 +855,11 @@ class SingleBotInstance {
 
   stop() {
     this.manualStopped = true;
+    if (this.deferredStartTimer) {
+      clearTimeout(this.deferredStartTimer);
+      this.deferredStartTimer = null;
+    }
+    this.reconnectTimerId = null;
     if (this.pingInterval) {
       clearInterval(this.pingInterval);
       this.pingInterval = null;
