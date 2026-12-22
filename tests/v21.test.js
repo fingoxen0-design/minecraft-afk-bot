@@ -45,7 +45,7 @@ test('Matematika: AllaySMP logidagi haqiqiy savol-javoblar', () => {
   for (const bad of ['Lime Bed', '5 / 0', '(2', 'process.exit()', '']) assert.equal(ChatGames.solveMath(bad), null);
 });
 
-test('Savolga chatda javob beradi, boshqa o\'yinlar va o\'yinchi xabarlariga yo\'q', async () => {
+test('Savolga chatda javob beradi, o\'yinchi xabarlariga yo\'q', async () => {
   const { bot, sent } = setup();
   const ask = (...l) => l.forEach(x => bot.emit('messagestr', x, 'system'));
   ask('⚑ CHATGAMES', 'Answer the math question', 'to receive exciting rewards!');
@@ -53,7 +53,6 @@ test('Savolga chatda javob beradi, boshqa o\'yinlar va o\'yinchi xabarlariga yo\
   ask(' 6 - (-4) * 10');
   await wait(50);
   assert.deepEqual(sent, ['46']);
-  ask('Type the given word correctly', 'to receive exciting rewards!', 'Lime Bed');
   ask('Answer the math question', '3 + 7', 'Steve correctly answered the equation');
   await wait(50);
   assert.deepEqual(sent, ['46']);
@@ -117,4 +116,79 @@ test('Rank bilan yozilgan o\'yinchi xabari server xabari deb olinmaydi', () => {
   const cm = new ChatManager({ owners: ['fingoxenpro'] });
   for (const m of ['LOYAL Troll:  Shards: 1', 'ALLAY++ x_1:  kitpvp', '.Bedrock1:  practice']) assert.equal(cm.parseMessage(m).type, 'public_chat', m);
   assert.equal(cm.parseMessage('AFK • You have: ★9.1K Shard').type, 'system');
+});
+
+test('30 daqiqadan keyin o\'zi /afk ga qaytadi, yangi buyruq vaqtni qayta boshlaydi', () => {
+  const { inst, sent } = setup();
+  const back = () => { inst.movedAt -= 31 * 60000; };
+  inst.safeChat('/home 1', true);
+  assert.equal(inst.getAfkReturnSec(), 1800);
+  inst.checkAfkReturn();
+  assert.deepEqual(sent, ['/home 1']);
+
+  back();
+  inst.replayingMove = true; // o'limdan keyingi avtomatik qaytish
+  inst.safeChat('/home 1', true);
+  inst.replayingMove = false;
+  assert.equal(inst.getAfkReturnSec(), 0);
+  inst.safeChat('/home 1', true);
+  assert.equal(inst.getAfkReturnSec(), 1800);
+
+  back();
+  inst.isQueueWaiting = true;
+  inst.checkAfkReturn();
+  assert.notEqual(sent.at(-1), '/afk');
+  inst.isQueueWaiting = false;
+  inst.checkAfkReturn();
+  assert.equal(sent.at(-1), '/afk');
+  assert.equal(inst.targetLocation, 'afk');
+  assert.equal(inst.getAfkReturnSec(), null);
+  const n = sent.length;
+  inst.checkAfkReturn();
+  assert.equal(sent.length, n);
+});
+
+test('"Guess the correct number 1-15" da oraliqdan bitta son yozadi, matematika buzilmaydi', async () => {
+  const { bot, sent } = setup();
+  const ask = (...l) => l.forEach(x => bot.emit('messagestr', x, 'system'));
+  ask('Guess the correct number', 'to receive exciting rewards!', '1-15');
+  await wait(50);
+  assert.equal(sent.length, 1);
+  assert.ok(Number(sent[0]) >= 1 && Number(sent[0]) <= 15);
+  ask('Answer the math question', 'to receive exciting rewards!', '1-15');
+  await wait(50);
+  assert.equal(sent[1], '-14');
+  ask('Guess the correct number', '1-15', 'Friz_wwwww correctly guessed the number');
+  await wait(50);
+  assert.equal(sent.length, 2);
+});
+
+test('So\'z o\'yinlari va trivia: logdagi haqiqiy savollar', async () => {
+  const cases = [
+    ['Type the given word correctly', 'DxwPd4I', 'DxwPd4I'],
+    ['Unreverse the given word', 'q83HKLosF3', '3FsoLKH38q'],
+    ['Unscramble the given word', 'eondoW rowdS', 'Wooden Sword'],
+    ['Unscramble the given word', 'Aidloarml', 'Armadillo'],
+    ['Fill in the missing letters', '_axed _e__her__ C_p___ Bulb', 'Waxed Weathered Copper Bulb'],
+    ['Answer the Minecraft trivia question', 'How many minecart types are there?', '4']
+  ];
+  for (const [prompt, q, a] of cases) {
+    const { bot, sent } = setup();
+    for (const l of ['⚑ CHATGAMES', prompt, 'to receive exciting rewards!', 'HOMES • Teleporting in 5 seconds', q]) bot.emit('messagestr', l, 'system');
+    await wait(50);
+    assert.deepEqual(sent, [a], q);
+  }
+});
+
+test('Bilmagan savolga jim turadi, javobini o\'rganib keyingi safar yozadi', async () => {
+  const { bot, sent } = setup();
+  const ask = (...l) => l.forEach(x => bot.emit('messagestr', x, 'system'));
+  ask('Answer the Minecraft trivia question', 'Yangi savol?');
+  await wait(50);
+  assert.deepEqual(sent, []);
+  ask('Steve correctly answered the question', 'and won in 3.13 seconds!', 'The answer was: 42');
+  const next = setup();
+  for (const l of ['Answer the Minecraft trivia question', 'Yangi savol?']) next.bot.emit('messagestr', l, 'system');
+  await wait(50);
+  assert.deepEqual(next.sent, ['42']);
 });

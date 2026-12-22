@@ -116,14 +116,22 @@ class SingleBotInstance {
     const saved = readJson(STATE_FILE, {})[this.username] || {};
     this.targetLocation = typeof saved.location === 'string' ? saved.location : 'afk';
     this.lastMoveCommand = typeof saved.command === 'string' ? saved.command : '/afk';
+    this.movedAt = Number(saved.movedAt) || Date.now();
+    this.returnTimer = null;
     this.lastCommand = '';
     this.lastTpaHereAt = 0;
 
     this.chatGames = new ChatGames();
-    this.chatGames.on('answer', ({ question, answer }) => {
+    this.chatGames.on('answer', ({ kind, question, answer }) => {
       if (!this.bot || this.isQueueWaiting || this.isCaptchaPending || this.currentServer !== config.MC_SUBSERVER) return;
-      console.log(`[Mineflayer:${this.username}] 🧮 Matematik savol: ${question} = ${answer}`);
+      console.log(`[Mineflayer:${this.username}] 🧮 ChatGame (${kind}): ${question} → ${answer}`);
       this.safeChat(answer);
+    });
+    this.chatGames.on('unknown', ({ kind, question }) => {
+      console.log(`[Mineflayer:${this.username}] ❔ ChatGame (${kind}) javobini bilmayman: ${question}`);
+    });
+    this.chatGames.on('learned', ({ kind, question, answer }) => {
+      console.log(`[Mineflayer:${this.username}] 📚 Yangi javob o'rganildi (${kind}): ${question} → ${answer}`);
     });
 
     // 1. 11-Holatli State Machine
@@ -339,6 +347,7 @@ class SingleBotInstance {
       food: this.food,
       uptime: uptimeSec,
       target_location: this.targetLocation,
+      afk_return_sec: this.getAfkReturnSec(),
       last_message: this.lastMessage,
       started_at: this.startedAt,
       is_captcha_pending: this.isCaptchaPending,
@@ -418,13 +427,29 @@ class SingleBotInstance {
         this.stateManager.setBotState(BOT_STATES.VERIFYING_ECONOMY, 'moved');
       }
     }
-    if (location === this.targetLocation && command === this.lastMoveCommand) return;
+    const same = location === this.targetLocation && command === this.lastMoveCommand;
+    // O'limdan keyingi avtomatik /home vaqtni qayta boshlamaydi, egasining yangi buyrug'i boshlaydi
+    if (same && (location === 'afk' || this.replayingMove)) return;
+    this.movedAt = Date.now();
     this.targetLocation = location;
     this.lastMoveCommand = command;
     console.log(`[Mineflayer:${this.username}] 📍 Joy eslab qolindi: ${location} (${command})`);
     const all = readJson(STATE_FILE, {});
-    all[this.username] = { location, command };
+    all[this.username] = { location, command, movedAt: this.movedAt };
     writeJson(STATE_FILE, all);
+  }
+
+  // AFK hovuzidan tashqarida AFK_RETURN_MIN daqiqa o'tgach o'zi qaytadi
+  getAfkReturnSec() {
+    if (this.targetLocation === 'afk' || !config.AFK_RETURN_MIN) return null;
+    return Math.max(0, Math.ceil((this.movedAt + config.AFK_RETURN_MIN * 60000 - Date.now()) / 1000));
+  }
+
+  checkAfkReturn() {
+    if (this.getAfkReturnSec() !== 0) return;
+    if (!this.bot || this.isQueueWaiting || this.isCaptchaPending || this.lobbyRecoveryPending || this.currentServer !== config.MC_SUBSERVER) return;
+    console.log(`[Mineflayer:${this.username}] ⏰ ${config.AFK_RETURN_MIN} daqiqa o'tdi, AFK hovuziga qaytilmoqda...`);
+    this.safeChat('/afk', true);
   }
 
   // Ochilgan menyuda yashil tugmani bosish (masalan /tpaccept tasdig'i)
@@ -677,6 +702,7 @@ class SingleBotInstance {
     }
 
     this.startPingMeasurement();
+    if (!this.returnTimer) this.returnTimer = setInterval(() => this.checkAfkReturn(), 15000);
 
     const sessionId = this.sessionManager.startNewSession('bot_start');
     this.currentServer = 'lobby';
@@ -752,7 +778,10 @@ class SingleBotInstance {
     bot.on('death', () => {
       if (!this.sessionManager.isSessionValid(boundSessionId) || !/^\/(home|warp|spawn)\b/i.test(this.lastMoveCommand)) return;
       this.sessionManager.setTimeout(() => {
-        if (this.currentServer === config.MC_SUBSERVER) this.safeChat(this.lastMoveCommand, true);
+        if (this.currentServer !== config.MC_SUBSERVER || !/^\/(home|warp|spawn)\b/i.test(this.lastMoveCommand)) return;
+        this.replayingMove = true;
+        this.safeChat(this.lastMoveCommand, true);
+        this.replayingMove = false;
       }, 5000, boundSessionId);
     });
 
@@ -1010,6 +1039,10 @@ class SingleBotInstance {
     if (this.pingInterval) {
       clearInterval(this.pingInterval);
       this.pingInterval = null;
+    }
+    if (this.returnTimer) {
+      clearInterval(this.returnTimer);
+      this.returnTimer = null;
     }
     this.sessionManager.clearAllTimers();
     this.cleanup();

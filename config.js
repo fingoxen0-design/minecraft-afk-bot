@@ -41,6 +41,8 @@ module.exports = {
     }
   ],
   CHAT_GAMES: (process.env.CHAT_GAMES || 'true').toLowerCase() === 'true',
+  // Bot AFK hovuzidan ketgach necha daqiqadan keyin o'zi /afk ga qaytadi (0 = qaytmaydi)
+  AFK_RETURN_MIN: Math.max(0, Number(process.env.AFK_RETURN_MIN ?? 30) || 0),
   AUTO_GREEN: (process.env.AUTO_GREEN || 'true').toLowerCase() === 'true',
   AUTO_AFK_ON_BOOT: (process.env.AUTO_AFK_ON_BOOT || 'true').toLowerCase() === 'true',
 
