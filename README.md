@@ -5,7 +5,7 @@ Ushbu loyiha shaxsiy kompyuterni yoqib qo'ymasdan:
 2. **Serverga avtomatik kirish, `/login`, `/server economy` ga o'tish va `/afk` rejimida turish**;
 3. **Captcha ogohlantirishi**: captcha rasmi dashboardda ovozli signal bilan chiqadi, kodni o'zingiz kiritasiz;
 4. **Yashil tugma**: menyu ochilsa (masalan `/tpaccept` tasdig'i) yashil tugmani bosadi, savdo menyulariga tegmaydi (`AUTO_GREEN`);
-5. **Joyni eslab qolish**: `/home`, `/spawn`, `/tpa` dan keyin bot o'sha yerda qoladi, 30 daqiqadan keyin o'zi `/afk` ga qaytadi (`AFK_RETURN_MIN`);
+5. **Joyni eslab qolish**: `/home`, `/spawn`, `/tpa` dan keyin bot o'sha yerda qoladi, o'zicha `/afk` ga qaytmaydi. `!afk` - hoziroq, `!afk 12s` / `30m` / `12h` - shuncha vaqtdan keyin AFK ga boradi;
 6. **CHATGAMES**: matematika, trivia, so'z o'yinlari va son topishga javob beradi, bilmagan javobini serverdan o'rganadi (`CHAT_GAMES`);
 7. **4 ta alohida Ovoz Berish (Vote) taymerlari va monitoringi**;
 8. **Render Anti-Sleep (KeepAlive)** orqali bepul serverni 24/7 uyg'oq saqlash;

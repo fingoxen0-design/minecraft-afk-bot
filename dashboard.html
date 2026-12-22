@@ -1200,7 +1200,7 @@
                                     subBadge.innerText = '🟢 ECONOMY (AFK Hovuzida faol)';
                                 } else if (primary.status === 'in_economy') {
                                     subBadge.className = 'badge-status badge-status-blue';
-                                    subBadge.innerText = '🔵 ECONOMY (' + (primary.target_location === 'afk' ? 'Kutilyapti' : 'Joyida turibdi: ' + primary.target_location + (primary.afk_return_sec != null ? ', ' + Math.ceil(primary.afk_return_sec / 60) + ' daqiqadan keyin AFK' : '')) + ')';
+                                    subBadge.innerText = '🔵 ECONOMY (' + (primary.target_location === 'afk' ? 'Kutilyapti' : 'Joyida turibdi: ' + primary.target_location + (primary.afk_in_sec != null ? ', AFK ga: ' + fmtUptime(primary.afk_in_sec) : '')) + ')';
                                 } else if (primary.status === 'logged_in') {
                                     subBadge.className = 'badge-status badge-status-yellow';
                                     subBadge.innerText = '🟡 LOBBY (Kirgan)';

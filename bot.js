@@ -99,6 +99,14 @@ function normalizeCommand(raw) {
   return str;
 }
 
+// "12s", "30m", "12h" -> ms; bo'sh -> 0 (hoziroq); xato -> null. Faqat raqam = daqiqa
+function parseDelay(text) {
+  if (!text) return 0;
+  const m = /^(\d{1,5})(s|m|h)?$/i.exec(text);
+  if (!m || Number(m[1]) === 0) return null;
+  return Number(m[1]) * { s: 1000, m: 60000, h: 3600000 }[(m[2] || 'm').toLowerCase()];
+}
+
 class SingleBotInstance {
   constructor(account, supervisor) {
     this.account = account;
@@ -116,8 +124,8 @@ class SingleBotInstance {
     const saved = readJson(STATE_FILE, {})[this.username] || {};
     this.targetLocation = typeof saved.location === 'string' ? saved.location : 'afk';
     this.lastMoveCommand = typeof saved.command === 'string' ? saved.command : '/afk';
-    this.movedAt = Number(saved.movedAt) || Date.now();
-    this.returnTimer = null;
+    this.afkAt = Number(saved.afkAt) || null;
+    this.afkAtTimer = null;
     this.lastCommand = '';
     this.lastTpaHereAt = 0;
 
@@ -242,7 +250,15 @@ class SingleBotInstance {
     this.chatManager.on('ownerCommand', (data) => {
       console.log(`[Mineflayer:${this.username}] [OWNER_CMD] ${data.sender} dan buyruq: ${data.command} (${data.raw})`);
       if (data.command === 'afk') {
-        this.safeChat('/afk', true);
+        const delayMs = parseDelay(data.args.join(''));
+        if (delayMs === 0) {
+          this.safeChat('/afk', true);
+        } else if (delayMs) {
+          this.scheduleAfk(delayMs);
+          console.log(`[Mineflayer:${this.username}] ⏰ ${data.args.join('')} dan keyin AFK ga qaytadi.`);
+        } else {
+          console.log(`[Mineflayer:${this.username}] ⚠️ Vaqt tushunarsiz: "${data.raw}". Masalan: !afk 12s, !afk 30m, !afk 12h`);
+        }
       } else if (data.command === 'tp' || data.command === 'tpa') {
         const target = data.args[0] || data.sender;
         this.safeChat(`/tpa ${target}`, true);
@@ -347,7 +363,7 @@ class SingleBotInstance {
       food: this.food,
       uptime: uptimeSec,
       target_location: this.targetLocation,
-      afk_return_sec: this.getAfkReturnSec(),
+      afk_in_sec: this.getAfkInSec(),
       last_message: this.lastMessage,
       started_at: this.startedAt,
       is_captcha_pending: this.isCaptchaPending,
@@ -395,6 +411,7 @@ class SingleBotInstance {
     if (!command.startsWith('/')) return;
     this.lastCommand = command;
     if (/^\/afk\b/i.test(command)) {
+      this.scheduleAfk(null);
       this.setLocation('afk', '/afk');
       if (this.currentServer === config.MC_SUBSERVER) {
         this.isAfk = true;
@@ -427,29 +444,36 @@ class SingleBotInstance {
         this.stateManager.setBotState(BOT_STATES.VERIFYING_ECONOMY, 'moved');
       }
     }
-    const same = location === this.targetLocation && command === this.lastMoveCommand;
-    // O'limdan keyingi avtomatik /home vaqtni qayta boshlamaydi, egasining yangi buyrug'i boshlaydi
-    if (same && (location === 'afk' || this.replayingMove)) return;
-    this.movedAt = Date.now();
+    if (location === this.targetLocation && command === this.lastMoveCommand) return;
     this.targetLocation = location;
     this.lastMoveCommand = command;
     console.log(`[Mineflayer:${this.username}] 📍 Joy eslab qolindi: ${location} (${command})`);
+    this.saveState();
+  }
+
+  saveState() {
     const all = readJson(STATE_FILE, {});
-    all[this.username] = { location, command, movedAt: this.movedAt };
+    all[this.username] = { location: this.targetLocation, command: this.lastMoveCommand, afkAt: this.afkAt };
     writeJson(STATE_FILE, all);
   }
 
-  // AFK hovuzidan tashqarida AFK_RETURN_MIN daqiqa o'tgach o'zi qaytadi
-  getAfkReturnSec() {
-    if (this.targetLocation === 'afk' || !config.AFK_RETURN_MIN) return null;
-    return Math.max(0, Math.ceil((this.movedAt + config.AFK_RETURN_MIN * 60000 - Date.now()) / 1000));
+  // "!afk 12h": belgilangan vaqtda bir marta /afk (null = bekor)
+  scheduleAfk(delayMs) {
+    const afkAt = delayMs ? Date.now() + delayMs : null;
+    if (afkAt === this.afkAt) return;
+    this.afkAt = afkAt;
+    this.saveState();
   }
 
-  checkAfkReturn() {
-    if (this.getAfkReturnSec() !== 0) return;
+  getAfkInSec() {
+    return this.afkAt ? Math.max(0, Math.ceil((this.afkAt - Date.now()) / 1000)) : null;
+  }
+
+  checkScheduledAfk() {
+    if (!this.afkAt || Date.now() < this.afkAt) return;
     if (!this.bot || this.isQueueWaiting || this.isCaptchaPending || this.lobbyRecoveryPending || this.currentServer !== config.MC_SUBSERVER) return;
-    console.log(`[Mineflayer:${this.username}] ⏰ ${config.AFK_RETURN_MIN} daqiqa o'tdi, AFK hovuziga qaytilmoqda...`);
-    this.safeChat('/afk', true);
+    console.log(`[Mineflayer:${this.username}] ⏰ Belgilangan vaqt keldi, AFK hovuziga qaytilmoqda...`);
+    this.safeChat('/afk', true); // noteCommand() taymerni o'chiradi
   }
 
   // Ochilgan menyuda yashil tugmani bosish (masalan /tpaccept tasdig'i)
@@ -702,7 +726,7 @@ class SingleBotInstance {
     }
 
     this.startPingMeasurement();
-    if (!this.returnTimer) this.returnTimer = setInterval(() => this.checkAfkReturn(), 15000);
+    if (!this.afkAtTimer) this.afkAtTimer = setInterval(() => this.checkScheduledAfk(), 1000);
 
     const sessionId = this.sessionManager.startNewSession('bot_start');
     this.currentServer = 'lobby';
@@ -779,9 +803,7 @@ class SingleBotInstance {
       if (!this.sessionManager.isSessionValid(boundSessionId) || !/^\/(home|warp|spawn)\b/i.test(this.lastMoveCommand)) return;
       this.sessionManager.setTimeout(() => {
         if (this.currentServer !== config.MC_SUBSERVER || !/^\/(home|warp|spawn)\b/i.test(this.lastMoveCommand)) return;
-        this.replayingMove = true;
         this.safeChat(this.lastMoveCommand, true);
-        this.replayingMove = false;
       }, 5000, boundSessionId);
     });
 
@@ -1040,9 +1062,9 @@ class SingleBotInstance {
       clearInterval(this.pingInterval);
       this.pingInterval = null;
     }
-    if (this.returnTimer) {
-      clearInterval(this.returnTimer);
-      this.returnTimer = null;
+    if (this.afkAtTimer) {
+      clearInterval(this.afkAtTimer);
+      this.afkAtTimer = null;
     }
     this.sessionManager.clearAllTimers();
     this.cleanup();
@@ -1267,5 +1289,6 @@ if (require.main === module) {
 
 Minecraft247Bot.extractCleanText = extractCleanText;
 Minecraft247Bot.normalizeCommand = normalizeCommand;
+Minecraft247Bot.parseDelay = parseDelay;
 
 module.exports = Minecraft247Bot;

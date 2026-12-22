@@ -118,34 +118,39 @@ test('Rank bilan yozilgan o\'yinchi xabari server xabari deb olinmaydi', () => {
   assert.equal(cm.parseMessage('AFK • You have: ★9.1K Shard').type, 'system');
 });
 
-test('30 daqiqadan keyin o\'zi /afk ga qaytadi, yangi buyruq vaqtni qayta boshlaydi', () => {
-  const { inst, sent } = setup();
-  const back = () => { inst.movedAt -= 31 * 60000; };
+test('!afk hoziroq, !afk 12s/12h esa vaqtida; o\'zicha AFK ga qaytmaydi', () => {
+  const { inst, bot, sent } = setup();
+  const say = m => bot.emit('messagestr', `LOYAL Fingoxenpro:  ${m}`, 'system');
+  const pd = Minecraft247Bot.parseDelay;
+  assert.deepEqual(['', '12s', '30m', '12h', '5', 'abc', '0s', '999h'].map(pd), [0, 12000, 1800000, 43200000, 300000, null, null, 3596400000]);
+
   inst.safeChat('/home 1', true);
-  assert.equal(inst.getAfkReturnSec(), 1800);
-  inst.checkAfkReturn();
+  inst.checkScheduledAfk();
   assert.deepEqual(sent, ['/home 1']);
+  assert.equal(inst.getAfkInSec(), null);
 
-  back();
-  inst.replayingMove = true; // o'limdan keyingi avtomatik qaytish
-  inst.safeChat('/home 1', true);
-  inst.replayingMove = false;
-  assert.equal(inst.getAfkReturnSec(), 0);
-  inst.safeChat('/home 1', true);
-  assert.equal(inst.getAfkReturnSec(), 1800);
+  say('!afk 12h');
+  assert.equal(inst.getAfkInSec(), 43200);
+  inst.checkScheduledAfk();
+  inst.safeChat('/home 2', true); // ko'chish taymerni buzmaydi
+  assert.deepEqual(sent, ['/home 1', '/home 2']);
+  assert.ok(setup().inst.getAfkInSec() > 43000, 'restartda ham saqlanadi');
 
-  back();
-  inst.isQueueWaiting = true;
-  inst.checkAfkReturn();
-  assert.notEqual(sent.at(-1), '/afk');
-  inst.isQueueWaiting = false;
-  inst.checkAfkReturn();
+  bot.emit('messagestr', 'LOYAL Begona:  !afk 1s', 'system');
+  assert.ok(inst.getAfkInSec() > 43000);
+  say('!afk 12s');
+  assert.equal(inst.getAfkInSec(), 12);
+  inst.afkAt = Date.now() - 1;
+  inst.checkScheduledAfk();
+  inst.checkScheduledAfk();
+  assert.deepEqual(sent, ['/home 1', '/home 2', '/afk']);
+  assert.equal(inst.getAfkInSec(), null);
+
+  inst.safeChat('/home 1', true);
+  say('!afk 5m');
+  say('!afk');
   assert.equal(sent.at(-1), '/afk');
-  assert.equal(inst.targetLocation, 'afk');
-  assert.equal(inst.getAfkReturnSec(), null);
-  const n = sent.length;
-  inst.checkAfkReturn();
-  assert.equal(sent.length, n);
+  assert.equal(inst.getAfkInSec(), null);
 });
 
 test('"Guess the correct number 1-15" da oraliqdan bitta son yozadi, matematika buzilmaydi', async () => {
