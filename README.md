@@ -3,10 +3,13 @@
 Ushbu loyiha shaxsiy kompyuterni yoqib qo'ymasdan:
 1. **Minecraft serverda hisobingizni 24/7 onlayn ushlab turish** (Render bulutida avtomatik ishga tushadi);
 2. **Serverga avtomatik kirish, `/login`, `/server economy` ga o'tish va `/afk` rejimida turish**;
-3. **Map Captcha OCR va Anti-Kick** (xarita orqali beriladigan captcha kodlarini avtomatik yechish va kickinga tushmaslik);
-4. **4 ta alohida Ovoz Berish (Vote) taymerlari va monitoringi**;
-5. **Render Anti-Sleep (KeepAlive)** orqali bepul serverni 24/7 uyg'oq saqlash;
-6. **Veb Dashboard va Jonli Terminal** (`/` yoki `/logs`) orqali real-vaqtda loglarni kuzatish va botni boshqarish uchun ishlab chiqilgan.
+3. **Captcha ogohlantirishi**: captcha rasmi dashboardda ovozli signal bilan chiqadi, kodni o'zingiz kiritasiz;
+4. **Yashil tugma**: menyu ochilsa (masalan `/tpaccept` tasdig'i) yashil tugmani bosadi, savdo menyulariga tegmaydi (`AUTO_GREEN`);
+5. **Joyni eslab qolish**: `/home`, `/spawn`, `/tpa` dan keyin bot o'sha yerda qoladi, faqat `/afk` buyrug'i AFK rejimini qaytaradi;
+6. **Matematik savollar**: chatdagi CHATGAMES misollariga javob beradi (`CHAT_GAMES`);
+7. **4 ta alohida Ovoz Berish (Vote) taymerlari va monitoringi**;
+8. **Render Anti-Sleep (KeepAlive)** orqali bepul serverni 24/7 uyg'oq saqlash;
+9. **Veb Dashboard va Jonli Terminal** (`/` yoki `/logs`) orqali real-vaqtda loglarni kuzatish va botni boshqarish uchun ishlab chiqilgan.
 
 > **100% Sof JavaScript (Node.js)**: Python yoki Telegram talab etilmaydi. Yengil `node:20-alpine` konteynerida tezkor ishlaydi.
 

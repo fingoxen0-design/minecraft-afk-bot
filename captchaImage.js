@@ -1,5 +1,4 @@
 const zlib = require('zlib');
-const crypto = require('crypto');
 
 // CRC32 hisoblash
 function crc32(buf) {
@@ -99,40 +98,4 @@ function createMapPng(cols, rows, buf, scale = 2) {
   return Buffer.concat([sig, ihdr, idat, iend]);
 }
 
-// O'yin xaritasini OCR API orqali aniqlash
-async function solveMapWithOcr(pngBuffer) {
-  if (!pngBuffer) return null;
-  try {
-    const base64 = 'data:image/png;base64,' + pngBuffer.toString('base64');
-    const body = new URLSearchParams();
-    body.append('apikey', 'helloworld');
-    body.append('base64Image', base64);
-    body.append('OCREngine', '2');
-    body.append('scale', 'true');
-
-    const res = await fetch('https://api.ocr.space/parse/image', {
-      method: 'POST',
-      body: body,
-      signal: AbortSignal.timeout(6000)
-    });
-
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (!json.ParsedResults || json.ParsedResults.length === 0) return null;
-
-    const rawText = json.ParsedResults[0].ParsedText || '';
-    // Faqat harf va raqamlarni tozalab olish (3-5 ta belgi)
-    const clean = rawText.replace(/[^a-zA-Z0-9]/g, '');
-    if (clean.length >= 3 && clean.length <= 6) {
-      return clean;
-    }
-    return null;
-  } catch (err) {
-    return null;
-  }
-}
-
-module.exports = {
-  createMapPng,
-  solveMapWithOcr
-};
+module.exports = { createMapPng };

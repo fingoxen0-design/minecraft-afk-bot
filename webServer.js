@@ -142,7 +142,10 @@ class WebServer {
           res.writeHead(200, {
             'Content-Type': 'text/html; charset=utf-8',
             'Content-Length': body.length,
-            'Cache-Control': 'no-cache'
+            'Cache-Control': 'no-cache',
+            'X-Frame-Options': 'DENY',
+            'X-Content-Type-Options': 'nosniff',
+            'Referrer-Policy': 'no-referrer'
           });
           if (isHead) { res.end(); return; }
           res.end(body);
@@ -156,28 +159,12 @@ class WebServer {
           return;
         }
 
-        if (cleanPath === '/api/raw_map.bin') {
-          const raw = (this.supervisor && this.supervisor.lastRawMap) ? this.supervisor.lastRawMap : Buffer.alloc(0);
-          res.writeHead(200, {
-            'Content-Type': 'application/octet-stream',
-            'Content-Length': raw.length
-          });
-          res.end(raw);
-          return;
-        }
-
         if (cleanPath === '/api/captcha.png' || cleanPath === '/api/captcha/image') {
           const botParam = parsedUrl.searchParams.get('bot');
           let png = null;
-          if (this.supervisor) {
-            if (botParam && this.supervisor.bots) {
-              const targetBot = this.supervisor.bots.find(b => b.username.toLowerCase() === botParam.toLowerCase());
-              if (targetBot && targetBot.lastCaptchaPng) png = targetBot.lastCaptchaPng;
-            }
-            if (!png && this.supervisor.lastCaptchaPng) {
-              png = this.supervisor.lastCaptchaPng;
-            }
-          }
+          const bots = (this.supervisor && this.supervisor.bots) || [];
+          const targetBot = bots.find(b => botParam && b.username.toLowerCase() === botParam.toLowerCase()) || bots[0];
+          if (targetBot) png = targetBot.lastCaptchaPng;
           if (png) {
             res.writeHead(200, {
               'Content-Type': 'image/png',
@@ -217,12 +204,10 @@ class WebServer {
 
         if (cleanPath === '/health' || cleanPath === '/ping') {
           const uptime = Math.floor((Date.now() - this.startTime) / 1000);
-          const data = this.getStatusCallback ? this.getStatusCallback() : {};
-          sendJson(200, {
-            status: 'healthy',
-            uptime: uptime,
-            data: data
-          });
+          const result = { status: 'healthy', uptime };
+          // Parol qo'yilgan bo'lsa, ochiq endpoint bot ma'lumotlarini bermaydi
+          if (!this.dashboardPassword) result.data = this.getStatusCallback ? this.getStatusCallback() : {};
+          sendJson(200, result);
           return;
         }
 
@@ -308,8 +293,9 @@ class WebServer {
         const client = target.startsWith('https') ? https : http;
         const req = client.get(target, { headers: { 'User-Agent': 'Render-KeepAlive/2.0' }, timeout: 15000 }, (res) => {
           if (res.statusCode === 200) {
-            console.log('[KeepAlive] Render uyg\'oq saqlandi (Status: 200 OK)');
+            res.resume();
           } else {
+            res.resume();
             console.log(`[KeepAlive] Kutilmagan status: ${res.statusCode}`);
           }
         });

@@ -7,6 +7,9 @@ class AfkManager extends EventEmitter {
     this.antiKickIntervalMs = options.antiKickIntervalMs || 4 * 60 * 1000; // 4 daqiqa
 
     this.lastShardTime = Date.now();
+    this.lastProofAt = 0; // server AFK hovuzini oxirgi tasdiqlagan vaqt
+    this.lastNudgeAt = 0;
+    this.nudgeCount = 0;
     this.isAfkActive = false;
     this.stallCheckTimer = null;
     this.antiKickTimer = null;
@@ -19,23 +22,35 @@ class AfkManager extends EventEmitter {
 
   onShardReceived(shardsGained, newTotal) {
     this.lastShardTime = Date.now();
+    this.lastProofAt = this.lastShardTime;
+    this.nudgeCount = 0;
     this.emit('shardIncrement', { shardsGained, newTotal, timestamp: this.lastShardTime });
   }
 
   verifyAfkMessage(message) {
     const clean = String(message || '').toLowerCase();
     // AFK faolligi haqidagi server xabarlari
-    if (clean.includes('afk') || clean.includes('hovuz') || clean.includes('pool') || clean.includes('you are now afk')) {
+    if (/no longer afk|not afk|left the afk|afk emas/.test(clean)) return false;
+    if (/you are now afk|afk\b.*you have|teleported to the afk|afk (?:pool|hovuz)/.test(clean)) {
       this.isAfkActive = true;
+      this.lastShardTime = this.lastProofAt = Date.now();
+      this.nudgeCount = 0;
       this.emit('afkConfirmed', { message });
       return true;
     }
     return false;
   }
 
+  hasRecentProof(windowMs = 15 * 60 * 1000) {
+    return this.lastProofAt > 0 && Date.now() - this.lastProofAt < windowMs;
+  }
+
   startMonitoring(checkIntervalMs = 60000) {
     this.stopMonitoring();
+    this.isAfkActive = true; // tasdiq kelmasa ham kuzatuv ishlashi shart
     this.lastShardTime = Date.now();
+    this.lastNudgeAt = 0;
+    this.nudgeCount = 0;
 
     this.stallCheckTimer = setInterval(() => {
       this.checkShardStall();
@@ -78,6 +93,7 @@ class AfkManager extends EventEmitter {
       this.initialShardTimer = null;
     }
     this.isAfkActive = false;
+    this.lastProofAt = 0;
   }
 
   checkShardStall() {
@@ -85,6 +101,14 @@ class AfkManager extends EventEmitter {
 
     const elapsed = Date.now() - this.lastShardTime;
     if (elapsed > this.stallThresholdMs) {
+      // Har daqiqada emas, 5 daqiqada bir /afk; 3 marta foyda bermasa qayta ulanish
+      if (Date.now() - this.lastNudgeAt < 5 * 60 * 1000) return;
+      if (this.nudgeCount >= 3) {
+        this.emit('afkLost', { elapsedMs: elapsed });
+        return;
+      }
+      this.lastNudgeAt = Date.now();
+      this.nudgeCount += 1;
       console.warn(`[AfkManager] ⚠️ Shard to'xtab qoldi! ${Math.round(elapsed / 60000)} daqiqadan beri shard kelmadi.`);
       this.emit('shardStallDetected', { elapsedMs: elapsed, lastShardTime: this.lastShardTime });
     }

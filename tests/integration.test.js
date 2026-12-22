@@ -70,11 +70,14 @@ describe('Full Lifecycle Integration - Connect -> Lobby -> Queue -> Economy -> A
 
     // 8. Egasi TPA so'radi
     mockBot.emit('messagestr', 'Fingoxenpro has requested to teleport to you.');
-    assert.ok(sentCommands.includes('/tpaccept'), 'Egasi TPA so\'raganda /tpaccept bajarilishi kerak');
+    assert.ok(sentCommands.includes('/tpaccept Fingoxenpro'), 'Egasi TPA so\'raganda /tpaccept bajarilishi kerak');
 
     // 9. Practice / KitPvP falokatiga tushib qolganda toza tiklanish (Quit va Reconnect)
     let reconnectCalled = false;
     instance.reconnect = () => { reconnectCalled = true; };
+    mockBot.emit('messagestr', 'KitPvP turniri boshlandi!');
+    assert.equal(reconnectCalled, false, 'AFK tasdiqlangan paytda e\'lon uzib yubormasligi kerak');
+    mockBot._client.emit('packet', {}, { name: 'login' }); // server almashdi
     mockBot.emit('messagestr', 'Player was killed in Mace FFA arena.');
     assert.equal(reconnectCalled, true, 'Practice aniqlanganda toza qayta ulanish chaqirilishi shart');
 

@@ -51,3 +51,17 @@ describe('AfkManager - Shard Stall & Gentle Anti-Kick', () => {
     assert.equal(looked, true);
   });
 });
+
+test('Shard to\'xtasa 3 marta /afk, keyin afkLost', () => {
+  const am = new AfkManager({ stallThresholdMs: 1000 });
+  let nudges = 0, lost = 0;
+  am.on('shardStallDetected', () => nudges++);
+  am.on('afkLost', () => lost++);
+  am.isAfkActive = true;
+  am.lastShardTime = Date.now() - 60000;
+  am.checkShardStall(); am.checkShardStall();
+  assert.equal(nudges, 1, 'ketma-ket spam bo\'lmasin');
+  for (let i = 0; i < 3; i++) { am.lastNudgeAt = 0; am.checkShardStall(); }
+  assert.equal(nudges, 3);
+  assert.equal(lost, 1);
+});

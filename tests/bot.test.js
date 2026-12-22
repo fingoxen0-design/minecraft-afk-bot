@@ -69,7 +69,7 @@ test('Minecraft247Bot - web actions routing and shards', () => {
   // Test shards check & add actions
   const shardAddRes = bot.handleWebAction('/api/shards/add', { amount: 20 });
   assert.strictEqual(shardAddRes.success, true);
-  assert.ok(bot.shardTracker.state.total_shards >= 6120);
+  assert.ok(shardAddRes.total_shards >= 20);
 
   const status = bot.getSystemStatus();
   assert.ok(status.shards);

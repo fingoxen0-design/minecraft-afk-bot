@@ -2,8 +2,8 @@ const fs = require('fs');
 const path = require('path');
 
 const files = [
-  path.resolve(__dirname, '../dashboard.html'),
-  'C:/Users/bunyo/.gemini/antigravity/worktrees/bot/maqsadni_ayt_berish/dashboard.html'
+  path.resolve(__dirname, '../dashboard.html')
+
 ];
 
 let allPassed = true;

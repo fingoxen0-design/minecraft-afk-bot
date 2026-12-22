@@ -695,7 +695,7 @@
             <div style="display: flex; flex-direction: column; gap: 12px; max-width: 340px;">
                 <p style="font-size: 13px; color: #c9d1d9;">Xaritadagi <b>4 ta belgi</b>ni yozing va Yuborishni bosing (yoki Enter):</p>
                 <div style="display: flex; gap: 8px;">
-                    <input id="captcha-input" type="text" placeholder="4 ta belgi..." maxlength="6" style="padding: 10px 14px; font-size: 18px; font-weight: bold; letter-spacing: 4px; text-transform: uppercase; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #fff; width: 170px; text-align: center; outline: none;" onkeydown="if(event.key==='Enter') submitCaptchaCode()">
+                    <input id="captcha-input" type="text" placeholder="4 ta belgi..." maxlength="6" style="padding: 10px 14px; font-size: 18px; font-weight: bold; letter-spacing: 4px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #fff; width: 170px; text-align: center; outline: none;" onkeydown="if(event.key==='Enter') submitCaptchaCode()">
                     <button class="tool-btn" style="background: #238636; color: #fff; border-color: #2ea043; padding: 10px 18px; font-size: 14px; font-weight: 600;" onclick="submitCaptchaCode()">✅ Yuborish</button>
                 </div>
                 <div id="captcha-feedback" style="font-size: 12px; color: #58a6ff;"></div>
@@ -720,11 +720,11 @@
                                 <span class="live-badge gold"><span class="live-dot"></span> Avtomatik</span>
                             </div>
                             <div class="hero-value-big gold" style="margin-top: 10px;">
-                                <span id="dash-shards-total">6.1K</span>
+                                <span id="dash-shards-total">—</span>
                                 <span style="font-size: 15px; color: var(--text-muted); font-weight: 500;">Shard</span>
                             </div>
                             <div class="hero-subtitle" style="margin-top: 6px;">
-                                Jami: <b id="dash-shards-exact" style="color: #fff;">6,100</b> Shards
+                                Jami: <b id="dash-shards-exact" style="color: #fff;">kutilmoqda</b> Shards
                             </div>
                             <div class="hero-subtitle" style="color: var(--green); font-weight: 600; margin-top: 2px;">
                                 Sessiya: +<span id="dash-shards-session">0</span> Shards
@@ -745,15 +745,15 @@
                                 <span class="live-badge blue" id="dash-ping-badge">Ping: -- ms</span>
                             </div>
                             <div style="margin-top: 10px;">
-                                <div id="dash-subserver-badge" class="badge-status badge-status-green">
-                                    🟢 ECONOMY (AFK Hovuzida faol)
+                                <div id="dash-subserver-badge" class="badge-status badge-status-yellow">
+                                    Yuklanmoqda...
                                 </div>
                             </div>
                             <div class="hero-subtitle" style="margin-top: 10px;">
                                 Server: <b>allaysmp.pro:25565</b> (MC 1.21.1)
                             </div>
                             <div class="hero-subtitle" style="margin-top: 2px;">
-                                Bot holati: <b id="dash-bot-status-text" style="color: #fff;">afk_active</b> • Joylashuv: <b id="dash-target-loc">afk</b>
+                                Bot holati: <b id="dash-bot-status-text" style="color: #fff;">...</b> • Joylashuv: <b id="dash-target-loc">afk</b>
                             </div>
 
                             <!-- VELOCITY QUEUE PROGRESS BAR -->
@@ -797,7 +797,7 @@
                     <div id="bots-cards-container" style="display: contents;">
                         <div class="card">
                             <div class="card-header">Bot #1: Gotto 🎮</div>
-                            <div id="stat-bot-status" class="stat-val" style="color: var(--green);">Faol (24/7 AFK)</div>
+                            <div id="stat-bot-status" class="stat-val" >Yuklanmoqda...</div>
                             <div id="stat-bot-server" class="stat-desc">Server: allaysmp.pro (economy)</div>
                             <div id="stat-bot-uptime" class="stat-desc">Ish vaqti: ...</div>
                         </div>
@@ -814,7 +814,7 @@
                         <div class="card-header">Vote #1: Minecraft-MP 🗳</div>
                         <div id="vote-1-time" class="stat-val">Yuklanmoqda...</div>
                         <div class="vote-btn-group">
-                            <a id="vote-1-link" href="https://minecraft-mp.com/server/350645/vote/" target="_blank" class="btn-vote-link">🔗 Ovoz berish</a>
+                            <a id="vote-1-link" href="https://minecraft-mp.com/server/350645/vote/" target="_blank" rel="noopener" class="btn-vote-link">🔗 Ovoz berish</a>
                             <button class="btn-vote-action" onclick="recordVote(1)">✅ Ovoz berdim</button>
                         </div>
                     </div>
@@ -823,7 +823,7 @@
                         <div class="card-header">Vote #2: MinecraftServers 🗳</div>
                         <div id="vote-2-time" class="stat-val">Yuklanmoqda...</div>
                         <div class="vote-btn-group">
-                            <a id="vote-2-link" href="https://minecraftservers.org/vote/684238" target="_blank" class="btn-vote-link">🔗 Ovoz berish</a>
+                            <a id="vote-2-link" href="https://minecraftservers.org/vote/684238" target="_blank" rel="noopener" class="btn-vote-link">🔗 Ovoz berish</a>
                             <button class="btn-vote-action" onclick="recordVote(2)">✅ Ovoz berdim</button>
                         </div>
                     </div>
@@ -832,7 +832,7 @@
                         <div class="card-header">Vote #3: BestServers 🗳</div>
                         <div id="vote-3-time" class="stat-val">Yuklanmoqda...</div>
                         <div class="vote-btn-group">
-                            <a id="vote-3-link" href="https://www.bestserversminecraft.net/server/471/allaysmp?tab=vote" target="_blank" class="btn-vote-link">🔗 Ovoz berish</a>
+                            <a id="vote-3-link" href="https://www.bestserversminecraft.net/server/471/allaysmp?tab=vote" target="_blank" rel="noopener" class="btn-vote-link">🔗 Ovoz berish</a>
                             <button class="btn-vote-action" onclick="recordVote(3)">✅ Ovoz berdim</button>
                         </div>
                     </div>
@@ -841,7 +841,7 @@
                         <div class="card-header">Vote #4: ServerList 🗳</div>
                         <div id="vote-4-time" class="stat-val">Yuklanmoqda...</div>
                         <div class="vote-btn-group">
-                            <a id="vote-4-link" href="https://serverlist.net/server/allaysmp" target="_blank" class="btn-vote-link">🔗 Ovoz berish</a>
+                            <a id="vote-4-link" href="https://serverlist.net/server/allaysmp" target="_blank" rel="noopener" class="btn-vote-link">🔗 Ovoz berish</a>
                             <button class="btn-vote-action" onclick="recordVote(4)">✅ Ovoz berdim</button>
                         </div>
                     </div>
@@ -931,6 +931,7 @@
         let currentFilter = 'all';
         let searchQuery = '';
         let activeCaptchaBot = null;
+        let shownCaptchaId = null;
         let toastTimer = null;
 
         function showToast(msg, duration = 3000) {
@@ -1008,15 +1009,21 @@
         }
 
         function colorize(msg) {
-            if (msg.includes("[Mineflayer]")) return "log-mineflayer";
-            if (msg.includes("[KeepAlive]")) return "log-keepalive";
-            if (msg.includes("ERROR") || msg.includes("Xatolik") || msg.includes("Error") || msg.includes("KICK")) return "log-error";
+                        if (msg.includes("ERROR") || msg.includes("Xatolik") || msg.includes("Error") || msg.includes("KICK")) return "log-error";
             if (msg.includes("Muvaffaqiyatli") || msg.includes("OK") || msg.includes("tayyor") || msg.includes("active")) return "log-success";
+            if (msg.includes("[Mineflayer")) return "log-mineflayer";
+            if (msg.includes("[KeepAlive]")) return "log-keepalive";
             return "log-info";
         }
 
+        function fmtUptime(sec) {
+            sec = Number(sec) || 0;
+            const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+            return h ? h + ' soat ' + m + ' daq' : (m ? m + ' daq' : sec + ' s');
+        }
+
         function escapeHtml(str) {
-            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
         }
 
         function renderLogs() {
@@ -1030,7 +1037,7 @@
 
             const filtered = allLogs.filter(function(l) {
                 const msg = l.message;
-                if (currentFilter === 'mineflayer' && !msg.includes('[Mineflayer]')) return false;
+                if (currentFilter === 'mineflayer' && !msg.includes('[Mineflayer')) return false;
                 if (currentFilter === 'keepalive' && !msg.includes('[KeepAlive]')) return false;
                 if (currentFilter === 'queue' && !msg.includes('Navbat') && !msg.includes('Watchdog') && !msg.includes('queue')) return false;
                 if (currentFilter === 'error' && !msg.includes('ERROR') && !msg.includes('Xatolik') && !msg.includes('KICK')) return false;
@@ -1135,8 +1142,9 @@
 
                         // 1. Shards Widget
                         if (d.shards) {
-                            const formatted = d.shards.formatted_total || '6.1K';
-                            const exact = Number(d.shards.total || 6100).toLocaleString();
+                            const synced = d.shards.synced;
+                            const formatted = synced ? d.shards.formatted_total : '—';
+                            const exact = synced ? Number(d.shards.total || 0).toLocaleString() : 'kutilmoqda';
                             const session = Number(d.shards.session || 0).toLocaleString();
 
                             document.getElementById("dash-shards-total").innerText = formatted;
@@ -1181,12 +1189,18 @@
                             } else {
                                 if (queueBox) queueBox.style.display = 'none';
 
-                                if (primary.status === 'afk_active') {
+                                if (primary.is_captcha_pending) {
+                                    subBadge.className = 'badge-status badge-status-red';
+                                    subBadge.innerText = '🚨 CAPTCHA KUTILMOQDA';
+                                } else if (primary.status === 'afk_active' && !primary.afk_verified) {
+                                    subBadge.className = 'badge-status badge-status-yellow';
+                                    subBadge.innerText = '🟡 ECONOMY (/afk yuborildi, tasdiq kutilmoqda)';
+                                } else if (primary.status === 'afk_active') {
                                     subBadge.className = 'badge-status badge-status-green';
                                     subBadge.innerText = '🟢 ECONOMY (AFK Hovuzida faol)';
                                 } else if (primary.status === 'in_economy') {
                                     subBadge.className = 'badge-status badge-status-blue';
-                                    subBadge.innerText = '🔵 ECONOMY (Kutilyapti)';
+                                    subBadge.innerText = '🔵 ECONOMY (' + (primary.target_location === 'afk' ? 'Kutilyapti' : 'Joyida turibdi: ' + primary.target_location) + ')';
                                 } else if (primary.status === 'logged_in') {
                                     subBadge.className = 'badge-status badge-status-yellow';
                                     subBadge.innerText = '🟡 LOBBY (Kirgan)';
@@ -1206,7 +1220,7 @@
                                 for (let i = 0; i < botsList.length; i++) {
                                     const b = botsList[i];
                                     const statusColor = b.status === 'afk_active' ? 'var(--green)' : (b.status === 'in_economy' || b.status === 'logged_in' ? 'var(--yellow)' : (b.status === 'connecting' || b.status === 'reconnecting' ? '#58a6ff' : 'var(--text-muted)'));
-                                    const statusLabel = b.status === 'afk_active' ? 'AFK Onlayn 🟢' : (b.status === 'in_queue' ? 'Lobby Navbatda 🟡' : (b.status === 'in_economy' ? 'Economy Serverda 🔵' : (b.status === 'logged_in' ? 'Lobby (Kirgan) 🟡' : (b.status || "Noma'lum"))));
+                                    const statusLabel = b.is_captcha_pending ? 'Captcha kutilmoqda 🚨' : b.status === 'afk_active' ? (b.afk_verified ? 'AFK Onlayn 🟢' : 'AFK tasdiqlanmagan 🟡') : (b.status === 'in_queue' ? 'Lobby Navbatda 🟡' : (b.status === 'in_economy' ? 'Economy Serverda 🔵' : (b.status === 'logged_in' ? 'Lobby (Kirgan) 🟡' : (b.status || "Noma'lum"))));
                                     const hp = b.health != null ? Math.round(b.health) : 20;
                                     const food = b.food != null ? Math.round(b.food) : 20;
                                     const hpW = Math.max(0, Math.min(100, (hp / 20) * 100));
@@ -1217,7 +1231,7 @@
                                         '<div class="card-header">Bot #' + (i + 1) + ': ' + escapeHtml(b.username || 'Bot') + ' 🎮</div>' +
                                         '<div class="stat-val" style="color: ' + statusColor + '; font-size: 18px;">' + statusLabel + '</div>' +
                                         '<div class="stat-desc">Server: ' + escapeHtml(b.host || 'allaysmp.pro') + ' (' + escapeHtml(b.server || 'economy') + ')</div>' +
-                                        '<div class="stat-desc">Ish vaqti: ' + escapeHtml(b.uptime_text || '0s') + ' • Pozitsiya: ' + posStr + '</div>' +
+                                        '<div class="stat-desc">Ish vaqti: ' + fmtUptime(b.uptime) + ' • Pozitsiya: ' + posStr + '</div>' +
                                         '<div style="display: flex; gap: 10px; margin-top: 4px; font-size: 11px;">' +
                                             '<div style="flex: 1;">' +
                                                 '<div style="display: flex; justify-content: space-between; margin-bottom: 2px;"><span>❤️ HP</span><b style="color: #f85149;">' + hp + '/20</b></div>' +
@@ -1249,13 +1263,14 @@
                             }
 
                             // Captcha detection across all bots
-                            const pendingBot = botsList.find(b => b.captchaPending);
+                            const pendingBot = botsList.find(b => b.is_captcha_pending);
                             const banner = document.getElementById('captcha-alert-banner');
                             if (pendingBot) {
                                 activeCaptchaBot = pendingBot.username;
                                 const label = document.getElementById('captcha-bot-label');
                                 if (label) label.innerText = '(' + pendingBot.username + ')';
-                                if (banner.style.display !== 'block') {
+                                if (banner.style.display !== 'block' || shownCaptchaId !== pendingBot.captcha_id) {
+                                    shownCaptchaId = pendingBot.captcha_id;
                                     banner.style.display = 'block';
                                     loadAuthImage(document.getElementById('captcha-img'), '/api/captcha.png?bot=' + encodeURIComponent(pendingBot.username) + '&t=' + Date.now());
                                     setTimeout(() => { document.getElementById('captcha-input').focus(); }, 150);
@@ -1274,7 +1289,7 @@
                                 const elTime = document.getElementById('vote-' + v.id + '-time');
                                 const elLink = document.getElementById('vote-' + v.id + '-link');
                                 if (elTime) elTime.innerText = v.remaining_text;
-                                if (elLink && v.url) elLink.href = v.url;
+                                if (elLink && /^https?:\/\//i.test(v.url || '')) elLink.href = v.url;
                             });
                         }
                     }

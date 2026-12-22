@@ -2,6 +2,8 @@
 vote_state.json
 test_vote_state.json
 shard_state.json
+bot_state.json
+*.json.tmp
 test_shard_state*.json
 users.json
 node_modules/

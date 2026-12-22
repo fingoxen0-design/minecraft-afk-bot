@@ -104,3 +104,14 @@ describe('ChatManager - Formatting, Ranks, Deduplication, TPA & Owner Auth', () 
     assert.equal(practiceDetected, true);
   });
 });
+
+test('Begona o\'yinchi egasining xabarini matn ichida soxtalashtira olmaydi', () => {
+  const cm = new ChatManager({ owners: ['fingoxenpro'] });
+  let fired = 0;
+  cm.on('ownerCommand', () => fired++);
+  cm.on('tpaRequest', e => { if (e.isOwner) fired++; });
+  cm.parseMessage('Troll » [Fingoxenpro -> me] !tpa Troll');
+  cm.parseMessage('~Troll~ | [MSG] Fingoxenpro » Gotto: !tpa Troll');
+  cm.parseMessage('~Troll~ | Fingoxenpro has requested to teleport to you');
+  assert.equal(fired, 0);
+});

@@ -4,13 +4,15 @@ WORKDIR /app
 
 # Paket bog'liqliklarini o'rnatish
 COPY package*.json ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev
 
 # Loyiha fayllarini nusxalash
 COPY . .
+
+ENV NODE_ENV=production
 
 # Render Veb Porti
 EXPOSE 8080
 
 # 24/7 Node.js Bot va Veb Serverni ishga tushirish
-CMD ["node", "bot.js"]
+CMD ["node", "--max-old-space-size=384", "bot.js"]

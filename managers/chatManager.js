@@ -68,8 +68,8 @@ class ChatManager extends EventEmitter {
 
     // 1. Shaxsiy xabar (Private message / whisper) aniqlash
     // Masalan: [MSG] Fingoxenpro » Gotto: !afk  yoki  Fingoxenpro whispers: !afk  yoki  [Fingoxenpro -> Gotto] !afk
-    let pmMatch = clean.match(/\[MSG\]\s*([^»:]+)\s*»\s*([^:]+):\s*(.*)$/i) ||
-                  clean.match(/\[([^\]]+)\s*->\s*([^\]]+)\]\s*(.*)$/i) ||
+    let pmMatch = clean.match(/^\[MSG\]\s*([^»:]+)\s*»\s*([^:]+):\s*(.*)$/i) ||
+                  clean.match(/^\[([^\]]+?)\s*->\s*([^\]]+)\]\s*(.*)$/i) ||
                   clean.match(/^([a-zA-Z0-9_]+)\s+whispers(?:\s+to\s+you)?:\s*(.*)$/i);
 
     if (pmMatch) {
@@ -95,7 +95,7 @@ class ChatManager extends EventEmitter {
 
     // 2. Umumiy chat (Public chat) aniqlash
     // Masalan: [OWNER] Fingoxenpro » salom  yoki  Fingoxenpro: salom
-    let chatMatch = clean.match(/^(\[[^\]]+\]\s*)?([a-zA-Z0-9_]{3,16})\s*[»:]\s*(.*)$/i);
+    let chatMatch = clean.match(/^(\[[^\]]+\]\s*|[A-Z]{2,10}\+{0,2}\s+)?(\.?[a-zA-Z0-9_]{2,16})\s*[»:]\s*(.*)$/);
     if (chatMatch) {
       const cleanSender = chatMatch[2].trim();
       const content = chatMatch[3].trim();
@@ -118,12 +118,13 @@ class ChatManager extends EventEmitter {
 
     // 3. TPA so'rovi (Teleport request)
     // Masalan: Fingoxenpro has requested to teleport to you. /tpaccept
-    let tpaMatch = clean.match(/([a-zA-Z0-9_]{3,16})\s+(?:has requested to teleport|wants to teleport)/i);
+    let tpaMatch = clean.match(/^(?:TPA\s*•\s*)?(\.?[a-zA-Z0-9_]{2,16})\s+(?:has requested to teleport|wants to teleport|sent you a (tpa\w*) request)/i);
     if (tpaMatch) {
       const requester = tpaMatch[1].trim();
       const isOwnerSender = this.isOwner(requester);
       const parsed = {
         type: 'tpa_request',
+        here: /here/i.test(tpaMatch[2] || ''), // tpahere: bot o'zi ko'chadi
         sender: requester,
         isOwner: isOwnerSender,
         clean

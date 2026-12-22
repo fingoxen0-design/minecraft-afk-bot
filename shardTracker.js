@@ -5,7 +5,7 @@ class ShardTracker {
   constructor(stateFilePath = null) {
     this.stateFilePath = stateFilePath || path.resolve(__dirname, 'shard_state.json');
     this.state = {
-      total_shards: 6100,
+      total_shards: 0, // serverdan birinchi sinxronda to'ladi
       session_shards: 0,
       last_earned_time: null,
       last_sync_time: null,
@@ -77,9 +77,15 @@ class ShardTracker {
     const num = parseInt(String(amount).replace(/,/g, ''), 10);
     if (isNaN(num) || num < 0) return false;
 
+    const firstSync = !this.state.last_sync_time;
     const diff = num - this.state.total_shards;
-    this.state.total_shards = num;
     this.state.last_sync_time = Date.now();
+    if (diff === 0 && !firstSync) return true; // action bar har soniya keladi: diskka yozmaymiz
+    this.state.total_shards = num;
+    if (diff > 0 && !firstSync) {
+      this.state.session_shards += diff;
+      this.state.last_earned_time = Date.now();
+    }
 
     const timeStr = new Date().toLocaleTimeString();
     this.state.history.push({
@@ -99,7 +105,7 @@ class ShardTracker {
   parseChat(message) {
     if (!message || typeof message !== 'string') return false;
     const clean = message.replace(/§[0-9a-fk-or]/gi, '').trim();
-    const lower = clean.toLowerCase();
+    if (!/shard|💎/i.test(clean)) return false; // boshqa balanslar (pul va h.k.) shard emas
 
     // 1. Yangi shard qo'shilgandagi xabarlar: (+10 Shards, You received 10 Shards)
     const addMatch = clean.match(/(?:\+|received|olindi|added)\s*(\d+)\s*(?:shard|💎)/i) ||
@@ -125,8 +131,9 @@ class ShardTracker {
         total = parseInt(rawVal, 10);
       }
       if (!isNaN(total) && total >= 0) {
+        const before = this.state.last_sync_time ? this.state.total_shards : total;
         this.setTotalShards(total, 'chat_balance');
-        return { type: 'sync', total: this.state.total_shards };
+        return { type: 'sync', amount: total - before, total };
       }
     }
 
@@ -148,6 +155,7 @@ class ShardTracker {
       total: this.state.total_shards,
       formatted_total: this.formatCount(this.state.total_shards),
       session: this.state.session_shards,
+      synced: Boolean(this.state.last_sync_time),
       last_earned_time: this.state.last_earned_time,
       last_sync_time: this.state.last_sync_time,
       history: this.state.history.slice(-10)

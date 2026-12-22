@@ -1,6 +1,6 @@
 {
   "name": "minecraft-afk-bot",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Minecraft 24/7 Headless AFK Bot with Mineflayer and Render Web Dashboard",
   "main": "bot.js",
   "scripts": {

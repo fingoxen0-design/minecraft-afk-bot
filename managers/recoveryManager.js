@@ -13,7 +13,7 @@ class RecoveryManager extends EventEmitter {
     this.restartLock = false;
 
     // Economy tasdiqlash taymeri
-    this.verificationTimeoutMs = options.verificationTimeoutMs || 90000; // 90 soniya
+    this.verificationTimeoutMs = options.verificationTimeoutMs || 120000; // navbat 80s + zaxira
     this.economyVerificationTimer = null;
     this.isVerifyingEconomy = false;
   }

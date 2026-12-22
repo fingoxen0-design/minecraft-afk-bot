@@ -88,7 +88,7 @@ test('WebServer - GET /health and /logs', async () => {
     assert.strictEqual(health.status, 200);
     const healthJson = JSON.parse(health.body);
     assert.strictEqual(healthJson.status, 'healthy');
-    assert.strictEqual(healthJson.data.botStatus, 'afk_active');
+    assert.strictEqual(healthJson.data, undefined);
 
     // 2. /logs
     const logs = await get('http://127.0.0.1:55541/logs');
@@ -160,7 +160,7 @@ test('WebServer auth - password set: /health public, data/POST protected', async
 
     assert.strictEqual((await request(base + '/api/logs')).status, 401);
     assert.strictEqual((await request(base + '/api/captcha.png')).status, 401);
-    assert.strictEqual((await request(base + '/api/raw_map.bin')).status, 401);
+    assert.strictEqual(health.body.data, undefined, '/health maxfiy holatni oshkor qilmasin');
     assert.strictEqual((await request(base + '/api/logs', { headers: { 'x-dashboard-password': 'wrong' } })).status, 401);
     const logsOk = await request(base + '/api/logs', { headers: { 'x-dashboard-password': TEST_PASSWORD } });
     assert.strictEqual(logsOk.status, 200);

@@ -40,6 +40,8 @@ module.exports = {
       password: process.env.MC_PASSWORD || ''
     }
   ],
+  CHAT_GAMES: (process.env.CHAT_GAMES || 'true').toLowerCase() === 'true',
+  AUTO_GREEN: (process.env.AUTO_GREEN || 'true').toLowerCase() === 'true',
   AUTO_AFK_ON_BOOT: (process.env.AUTO_AFK_ON_BOOT || 'true').toLowerCase() === 'true',
 
   // 4 ta Ovoz Berish (Vote) Sozlamalari

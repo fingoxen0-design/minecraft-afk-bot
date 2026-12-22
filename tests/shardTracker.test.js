@@ -9,7 +9,9 @@ test('ShardTracker - addShards, formatting and state persistence', () => {
   if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
 
   const tracker = new ShardTracker(tmpPath);
-  assert.strictEqual(tracker.state.total_shards, 6100);
+  assert.strictEqual(tracker.getSummary().synced, false);
+  tracker.setTotalShards(6100);
+  assert.strictEqual(tracker.getSummary().synced, true);
   assert.strictEqual(tracker.formatCount(6100), '6.1K');
 
   tracker.addShards(10, 'afk_pool');
@@ -49,6 +51,8 @@ test('ShardTracker - parseChat messages', () => {
   const resAllay2 = tracker.parseChat('AFK • You have: ★755 Shard');
   assert.ok(resAllay2);
   assert.strictEqual(tracker.state.total_shards, 755);
+
+  assert.strictEqual(tracker.parseChat('Balance: $500'), false);
 
   // Non-shard message should return false
   const res3 = tracker.parseChat('Random chat message');
