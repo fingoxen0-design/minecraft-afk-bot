@@ -3,6 +3,8 @@ vote_state.json
 test_vote_state.json
 shard_state.json
 bot_state.json
+activity.json
+settings.json
 chatgames_learned.json
 *.json.tmp
 test_shard_state*.json

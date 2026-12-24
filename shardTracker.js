@@ -34,6 +34,7 @@ class ShardTracker {
         if (Array.isArray(parsed.history)) {
           this.state.history = parsed.history.slice(-30);
         }
+        if (Array.isArray(parsed.samples)) this.state.samples = parsed.samples.slice(-288);
       } else {
         this.saveState();
       }
@@ -80,8 +81,9 @@ class ShardTracker {
     const firstSync = !this.state.last_sync_time;
     const diff = num - this.state.total_shards;
     this.state.last_sync_time = Date.now();
-    if (diff === 0 && !firstSync) return true; // action bar har soniya keladi: diskka yozmaymiz
     this.state.total_shards = num;
+    this.sample();
+    if (diff === 0 && !firstSync) return true; // action bar har soniya keladi: diskka yozmaymiz
     if (diff > 0 && !firstSync) {
       this.state.session_shards += diff;
       this.state.last_earned_time = Date.now();
@@ -138,6 +140,22 @@ class ShardTracker {
     }
 
     return false;
+  }
+
+  // Grafik uchun: har 5 daqiqada bitta nuqta, oxirgi 24 soat
+  sample() {
+    const list = this.state.samples || (this.state.samples = []);
+    const last = list[list.length - 1];
+    if (last && Date.now() - last.t < 5 * 60000) {
+      return;
+    }
+    list.push({ t: Date.now(), total: this.state.total_shards });
+    if (list.length > 288) list.shift();
+  }
+
+  getChart() {
+    if (!this.state.last_sync_time) return [];
+    return [...(this.state.samples || []), { t: this.state.last_sync_time, total: this.state.total_shards }];
   }
 
   formatCount(count) {

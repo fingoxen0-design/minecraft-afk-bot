@@ -1,1438 +1,1054 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minecraft 24/7 AFK Bot — Render Dashboard</title>
-    <style>
-        :root {
-            --bg: #090d14;
-            --header-bg: #121824;
-            --card-bg: #151d2a;
-            --card-hover: #192334;
-            --border: #232f42;
-            --text: #d8e2ec;
-            --text-muted: #8191a6;
-            --accent: #58a6ff;
-            --accent-glow: rgba(88, 166, 255, 0.25);
-            --green: #2ea043;
-            --green-glow: rgba(46, 160, 67, 0.25);
-            --yellow: #d29922;
-            --yellow-glow: rgba(210, 153, 34, 0.25);
-            --purple: #bc8cff;
-            --red: #f85149;
-            --gold: #f59e0b;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            overflow: hidden;
-        }
-        header {
-            background: var(--header-bg);
-            border-bottom: 1px solid var(--border);
-            padding: 10px 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            flex-shrink: 0;
-        }
-        .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .title { font-size: 15px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
-        .live-badge {
-            background: rgba(46, 160, 67, 0.15);
-            color: var(--green);
-            border: 1px solid rgba(46, 160, 67, 0.35);
-            font-size: 11px;
-            font-weight: 600;
-            padding: 3px 8px;
-            border-radius: 12px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .live-badge.gold {
-            background: rgba(245, 158, 11, 0.15);
-            color: var(--gold);
-            border-color: rgba(245, 158, 11, 0.4);
-        }
-        .live-badge.blue {
-            background: rgba(88, 166, 255, 0.15);
-            color: var(--accent);
-            border-color: rgba(88, 166, 255, 0.4);
-        }
-        .live-dot {
-            width: 7px;
-            height: 7px;
-            background: currentColor;
-            border-radius: 50%;
-            animation: pulse 1.6s infinite;
-        }
-        @keyframes pulse {
-            0% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.35; transform: scale(0.85); }
-            100% { opacity: 1; transform: scale(1); }
-        }
-        .tabs {
-            display: flex;
-            gap: 4px;
-            background: #0d121c;
-            padding: 3px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            flex-wrap: wrap;
-        }
-        .tab-btn {
-            background: transparent;
-            color: var(--text-muted);
-            border: none;
-            padding: 6px 14px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .tab-btn:hover { color: #fff; background: rgba(255,255,255,0.05); }
-        .tab-btn.active {
-            background: #1c2636;
-            color: var(--accent);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-        }
-        main {
-            flex: 1;
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-        .view {
-            display: none;
-            height: 100%;
-            overflow-y: auto;
-        }
-        .view.active { display: block; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Minecraft bot boshqaruvi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --slate: #25262b; --panel: #33353c; --slot: #1b1c20; --lit: #50535c; --shade: #121317;
+  --text: #efefeb; --muted: #b0b2ba; --grass: #5fae42; --red: #ff7a75; --gold: #f4bd4f; --diamond: #66d4da;
+  --pixel: "Pixelify Sans", "Rubik", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html { height: 100%; }
+body { min-height: 100%; background: var(--slate); color: var(--text); font: 400 15px/1.5 "Rubik", system-ui, sans-serif; padding-bottom: 148px; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; border-radius: 0; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+a { color: var(--diamond); }
+h1, h2 { font-family: var(--pixel); font-weight: 700; line-height: 1.15; }
+h2 { font-size: 21px; margin-bottom: 12px; }
+.muted { color: var(--muted); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px; }
 
-        /* HERO & DASHBOARD STYLES */
-        .dash-container {
-            padding: 16px 18px;
-            max-width: 1200px;
-            margin: 0 auto;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-        .hero-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-            gap: 14px;
-        }
-        .hero-card {
-            background: linear-gradient(145deg, #162030, #131a26);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 18px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 12px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-            transition: transform 0.2s ease, border-color 0.2s ease;
-        }
-        .hero-card:hover {
-            transform: translateY(-2px);
-            border-color: #384a66;
-        }
-        .hero-card.shard-card {
-            border-left: 4px solid var(--gold);
-        }
-        .hero-card.server-card {
-            border-left: 4px solid var(--green);
-        }
-        .hero-card.action-card {
-            border-left: 4px solid var(--accent);
-        }
-        .hero-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .hero-title {
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .hero-value-big {
-            font-size: 34px;
-            font-weight: 800;
-            color: #fff;
-            letter-spacing: -0.5px;
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-        }
-        .hero-value-big.gold { color: var(--gold); text-shadow: 0 0 16px rgba(245, 158, 11, 0.35); }
-        .hero-subtitle {
-            font-size: 12px;
-            color: var(--text-muted);
-            line-height: 1.4;
-        }
-        .badge-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            font-weight: 700;
-            padding: 6px 12px;
-            border-radius: 6px;
-            width: fit-content;
-        }
-        .badge-status-green {
-            background: rgba(46, 160, 67, 0.18);
-            color: var(--green);
-            border: 1px solid rgba(46, 160, 67, 0.4);
-        }
-        .badge-status-yellow {
-            background: rgba(210, 153, 34, 0.18);
-            color: var(--yellow);
-            border: 1px solid rgba(210, 153, 34, 0.4);
-        }
-        .badge-status-blue {
-            background: rgba(88, 166, 255, 0.18);
-            color: var(--accent);
-            border: 1px solid rgba(88, 166, 255, 0.4);
-        }
-        .badge-status-red {
-            background: rgba(248, 81, 73, 0.18);
-            color: var(--red);
-            border: 1px solid rgba(248, 81, 73, 0.4);
-        }
-        .btn-hero-recover {
-            background: linear-gradient(135deg, #238636, #2ea043);
-            color: #fff;
-            border: none;
-            padding: 12px 18px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(46, 160, 67, 0.35);
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            width: 100%;
-        }
-        .btn-hero-recover:hover {
-            background: linear-gradient(135deg, #2ea043, #3fb950);
-            box-shadow: 0 6px 16px rgba(46, 160, 67, 0.5);
-            transform: translateY(-1px);
-        }
-        .btn-hero-recover:active {
-            transform: translateY(1px);
-        }
-        .btn-tool-action {
-            background: #1c2636;
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 7px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.15s;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-        }
-        .btn-tool-action:hover {
-            background: #253347;
-            border-color: var(--accent);
-            color: #fff;
-        }
+.panel { background: var(--panel); padding: 18px; border: 3px solid; border-color: var(--lit) var(--shade) var(--shade) var(--lit); min-width: 0; }
+.btn { background: #5b5e68; border: 3px solid; border-color: #7d818d #33353c #33353c #7d818d; padding: 7px 14px; min-height: 44px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: #fff; }
+.btn:hover { background: #696d78; }
+.btn:active { border-color: #33353c #7d818d #7d818d #33353c; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.go { background: #3e7d29; border-color: #6db64f #24501a #24501a #6db64f; }
+.btn.go:hover { background: #478e30; }
+.btn.stop { background: #9b2f2f; border-color: #cf5a58 #5c1a1a #5c1a1a #cf5a58; }
+.btn.stop:hover { background: #ad3838; }
+.btn.big { width: 100%; min-height: 58px; font-family: var(--pixel); font-size: 22px; }
+.btn.small { min-height: 36px; padding: 3px 10px; font-size: 14px; }
+.field { background: var(--slot); border: 3px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); padding: 7px 11px; min-height: 44px; width: 100%; min-width: 0; }
+.field::placeholder { color: #8d909a; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row > .grow { flex: 1 1 130px; }
+.stack > * + * { margin-top: 18px; }
 
-        /* PROGRESS BAR FOR VELOCITY QUEUE */
-        .progress-track {
-            background: #0f141f;
-            border-radius: 6px;
-            height: 7px;
-            overflow: hidden;
-            border: 1px solid var(--border);
-            margin-top: 4px;
-        }
-        .progress-fill {
-            background: linear-gradient(90deg, #d29922, #f59e0b);
-            height: 100%;
-            width: 0%;
-            transition: width 0.4s ease;
-        }
+/* Holat */
+#top { background: var(--shade); border-bottom: 3px solid #000; }
+#top .wrap { padding-top: 16px; padding-bottom: 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: center; }
+#headline { font-size: clamp(25px, 4.4vw, 40px); text-wrap: balance; }
+#headline[data-tone=ok] { color: #8ddb6d; } #headline[data-tone=wait] { color: var(--gold); } #headline[data-tone=bad] { color: var(--red); }
+#subline { overflow-wrap: anywhere; }
+#clock { font: 700 clamp(30px, 6vw, 54px)/1 var(--pixel); font-variant-numeric: tabular-nums; }
+#stateActions { grid-column: 1 / -1; }
+#offline { background: #7d2424; text-align: center; padding: 7px; }
 
-        /* SECONDARY GRID FOR BOTS & VOTES */
-        .secondary-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 14px;
-        }
-        .card {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .card-header {
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .stat-val { font-size: 18px; font-weight: 700; color: #fff; }
-        .stat-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
-        .vote-btn-group { display: flex; gap: 8px; margin-top: 4px; }
-        .btn-vote-link {
-            background: #238636;
-            color: #fff;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .btn-vote-link:hover { background: #2ea043; }
-        .btn-vote-action {
-            background: #1c2636;
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            cursor: pointer;
-        }
-        .btn-vote-action:hover { background: #253347; color: #fff; }
+.captcha { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; margin-top: 8px; }
+.captcha img { width: 256px; max-width: 42vw; image-rendering: pixelated; background: #fff; border: 3px solid #000; }
 
-        /* IN-GAME CHAT VIEW */
-        .chat-container {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            max-width: 1000px;
-            margin: 0 auto;
-            width: 100%;
-            padding: 12px 16px;
-            gap: 10px;
-        }
-        .chat-messages-box {
-            flex: 1;
-            background: #0b0f16;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 12px 14px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            font-size: 13px;
-            line-height: 1.45;
-        }
-        .chat-msg-row {
-            display: flex;
-            gap: 8px;
-            align-items: baseline;
-            padding: 2px 4px;
-            border-radius: 4px;
-            word-break: break-word;
-        }
-        .chat-msg-row:hover { background: rgba(255,255,255,0.02); }
-        .chat-msg-time { font-size: 11px; color: var(--text-muted); flex-shrink: 0; user-select: none; }
-        .chat-msg-author { font-weight: 700; color: #58a6ff; flex-shrink: 0; }
-        .chat-msg-author.owner { color: #f59e0b; }
-        .chat-msg-author.bot { color: #3fb950; }
-        .chat-msg-author.system { color: #bc8cff; }
-        .chat-msg-text { color: #e6edf3; }
-        .chat-msg-text.shard-reward { color: #ffd700; font-weight: 600; }
-        .chat-msg-text.tpa-alert { color: #58a6ff; font-weight: 600; }
+/* Sahifalar */
+.cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 14px 18px; }
+.facts dt { color: var(--muted); font-size: 14px; }
+.facts dd { font: 700 25px/1.2 var(--pixel); overflow-wrap: anywhere; }
 
-        .chat-controls-bar {
-            background: var(--header-bg);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 10px 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .chat-input-row { display: flex; gap: 8px; align-items: center; }
-        .chat-input {
-            flex: 1;
-            background: #090d14;
-            border: 1px solid var(--border);
-            color: #fff;
-            padding: 9px 12px;
-            border-radius: 6px;
-            font-size: 13px;
-            outline: none;
-        }
-        .chat-input:focus { border-color: var(--accent); }
-        .btn-send {
-            background: #1f6feb;
-            color: #fff;
-            border: none;
-            padding: 9px 18px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .btn-send:hover { background: #388bfd; }
-        .quick-chips-wrapper {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            align-items: center;
-        }
-        .quick-chip {
-            background: #162030;
-            color: #79c0ff;
-            border: 1px solid #233348;
-            font-size: 11px;
-            font-weight: 600;
-            padding: 4px 9px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-        .quick-chip:hover {
-            background: #233348;
-            color: #fff;
-            border-color: #58a6ff;
-            transform: translateY(-1px);
-        }
+.feed { background: var(--slot); border: 3px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); overflow-y: auto; padding: 8px 11px; font-size: 14px; overscroll-behavior: contain; }
+#homeChat { height: 390px; } #chatFeed, #logFeed { height: calc(100vh - 400px); min-height: 300px; }
+.line { padding: 2px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.line time { color: #8d909a; margin-right: 8px; font-variant-numeric: tabular-nums; }
+.line .who { font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: var(--diamond); }
+.line .who.me { color: #8ddb6d; } .line .who.owner { color: var(--gold); }
+.line.out { color: #8ddb6d; } .line.bad { color: var(--red); }
+.empty { color: var(--muted); padding: 14px 0; }
 
-        /* TERMINAL LOGS VIEW */
-        .terminal-container {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-        }
-        .toolbar {
-            background: var(--header-bg);
-            border-bottom: 1px solid var(--border);
-            padding: 8px 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-        .filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-        .chip {
-            background: #162030;
-            color: var(--text-muted);
-            border: 1px solid var(--border);
-            font-size: 11px;
-            padding: 4px 10px;
-            border-radius: 14px;
-            cursor: pointer;
-            user-select: none;
-            transition: all 0.15s;
-        }
-        .chip:hover, .chip.active {
-            background: rgba(88, 166, 255, 0.15);
-            border-color: var(--accent);
-            color: var(--accent);
-            font-weight: 600;
-        }
-        .search-box {
-            background: #090d14;
-            border: 1px solid var(--border);
-            color: #fff;
-            padding: 5px 10px;
-            border-radius: 6px;
-            font-size: 12px;
-            outline: none;
-            width: 170px;
-        }
-        .search-box:focus { border-color: var(--accent); }
-        .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-        button.tool-btn {
-            background: #162030;
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 5px 11px;
-            border-radius: 6px;
-            font-size: 12px;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        button.tool-btn:hover { background: #233348; color: #fff; }
-        .btn-toggle-on { border-color: rgba(46, 160, 67, 0.6) !important; color: var(--green) !important; }
-        .btn-toggle-off { opacity: 0.6; }
-        #terminal-view {
-            background: #080c12;
-            color: #e6edf3;
-            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
-            font-size: 12.5px;
-            line-height: 1.5;
-            padding: 12px 18px;
-            white-space: pre-wrap;
-            word-break: break-all;
-            flex: 1;
-            overflow-y: auto;
-        }
-        .log-line { padding: 1px 0; display: flex; gap: 10px; }
-        .log-time { color: var(--text-muted); font-size: 11px; flex-shrink: 0; user-select: none; }
-        .log-info { color: #c9d1d9; }
-        .log-success { color: var(--green); }
-        .log-warn { color: var(--yellow); }
-        .log-error { color: var(--red); font-weight: 600; }
-        .log-mineflayer { color: #58a6ff; }
-        .log-system { color: #d2a8ff; }
-        .log-keepalive { color: #8b949e; font-style: italic; }
+.slots { max-width: 640px; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin: 4px 0 14px; }
+.slot { background: var(--slot); border: 3px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); aspect-ratio: 1; padding: 0; position: relative; min-width: 0; }
+button.slot { cursor: pointer; } button.slot:hover, .slot[aria-pressed=true] { background: #41444e; }
+.slot.held { border-color: #fff; } .slot[aria-pressed=true] { border-color: var(--gold); }
+.pic svg { position: absolute; inset: 7%; width: 86%; height: 86%; }
+.slot b { position: absolute; right: 2px; bottom: 0; font: 700 clamp(13px, 2.6vw, 20px)/1.1 var(--pixel); color: #fff; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+.slot i { position: absolute; left: 8%; bottom: 4%; height: 4px; max-width: 84%; }
+.bagInfo { min-height: 24px; margin-bottom: 12px; font-weight: 500; }
 
-        /* FOOTER & TOAST */
-        footer {
-            background: var(--header-bg);
-            border-top: 1px solid var(--border);
-            padding: 7px 18px;
-            font-size: 11px;
-            color: var(--text-muted);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-shrink: 0;
-        }
-        #toast-banner {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            background: #1c2636;
-            color: #fff;
-            border: 1px solid var(--accent);
-            border-radius: 8px;
-            padding: 10px 16px;
-            font-size: 13px;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-            display: none;
-            z-index: 1000;
-            animation: slideIn 0.25s ease;
-        }
-        @keyframes slideIn {
-            from { transform: translateY(15px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; padding: 8px 6px; border-bottom: 2px solid var(--slot); }
+th { color: var(--muted); font-weight: 500; }
+td:last-child { text-align: right; }
 
-        /* RESPONSIVE BREAKPOINTS (MOBIL QULAYLIK) */
-        @media (max-width: 820px) {
-            header {
-                flex-direction: column;
-                align-items: stretch;
-                padding: 10px 14px;
-                gap: 8px;
-            }
-            .brand { justify-content: space-between; }
-            .tabs { width: 100%; justify-content: space-around; }
-            .tab-btn { flex: 1; text-align: center; justify-content: center; padding: 7px 4px; font-size: 11px; }
-            .dash-container { padding: 12px; gap: 12px; }
-            .hero-grid { grid-template-columns: 1fr; gap: 10px; }
-            .secondary-grid { grid-template-columns: 1fr; gap: 10px; }
-            .toolbar { flex-direction: column; align-items: stretch; padding: 8px 12px; }
-            .filters, .actions { justify-content: space-between; }
-            .search-box { width: 100%; }
-            #captcha-alert-banner { margin: 8px 12px !important; }
-        }
-    </style>
+.toggle { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 2px solid var(--slot); cursor: pointer; }
+.toggle input { appearance: none; flex: none; width: 58px; height: 30px; background: var(--slot); border: 3px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); position: relative; cursor: pointer; }
+.toggle input::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 24px; background: #a0a3ad; }
+.toggle input:checked { background: #3e7d29; } .toggle input:checked::after { left: auto; right: 0; background: #fff; }
+.toggle small { display: block; color: var(--muted); font-size: 14px; }
+#games.off { opacity: .5; }
+
+#chart { width: 100%; height: 210px; display: block; }
+
+/* Pastki HUD: hayot, ochlik, tajriba va tezkor slotlar */
+#hud { position: fixed; inset: auto 0 0; z-index: 5; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, var(--slate) 22%); }
+#hud > * { max-width: 660px; margin: 0 auto; pointer-events: auto; }
+.vitals { display: flex; justify-content: space-between; padding: 22px 2px 4px; font-size: 14px; }
+.pips { display: flex; gap: 2px; align-items: center; }
+.pip { width: 13px; height: 13px; background: linear-gradient(90deg, var(--c) var(--f), #111216 var(--f)); border: 2px solid #000; }
+.xp { height: 9px; background: #111216; border: 2px solid #000; margin-bottom: 5px; }
+.xp div { height: 100%; background: #86d957; width: 0; }
+nav { display: grid; grid-template-columns: repeat(8, 1fr); background: #000; padding: 3px; }
+nav button { background: var(--panel); border: 3px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); min-height: 58px; padding: 3px 0; cursor: pointer; font-size: 13px; line-height: 1.2; min-width: 0; }
+nav button span { display: block; font-size: 20px; }
+nav button[aria-current=page] { border-color: #fff; background: #484b55; }
+
+#toast { position: fixed; left: 50%; bottom: 158px; transform: translateX(-50%); background: #000; border: 3px solid var(--lit); padding: 10px 16px; z-index: 9; max-width: calc(100vw - 32px); width: max-content; }
+#toast.bad { border-color: var(--red); }
+
+#login { position: fixed; inset: 0; z-index: 20; background: var(--slate); display: grid; place-items: center; padding: 18px; }
+#login form { width: min(400px, 100%); }
+#login form > * + * { margin-top: 14px; }
+
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } #homeChat { height: 300px; } }
+@media (max-width: 560px) {
+  .wrap { padding: 12px; } .panel { padding: 13px; }
+  .captcha { grid-template-columns: 1fr; } .captcha img { max-width: 100%; }
+  .slots { gap: 2px; } .slot { border-width: 2px; }
+  nav button { font-size: 10px; }
+  .pip { width: 11px; height: 11px; }
+  .field { font-size: 16px; }
+}
+</style>
 </head>
 <body>
-    <header>
-        <div class="brand">
-            <div class="title">🎮 Minecraft 24/7 AFK Bot (Gotto)</div>
-            <div class="live-badge gold"><span class="live-dot"></span> 💎 <span id="header-shards">6.1K</span></div>
-            <div class="live-badge blue"><span class="live-dot"></span> <span id="header-ping">-- ms</span></div>
-        </div>
-        <div class="tabs">
-            <button id="btn-tab-dash" class="tab-btn active" onclick="switchTab('dashboard')">💎 Monitoring</button>
-            <button id="btn-tab-chat" class="tab-btn" onclick="switchTab('chat')">💬 O'yin Chati</button>
-            <button id="btn-tab-terminal" class="tab-btn" onclick="switchTab('terminal')">📜 Tizim Loglari</button>
-        </div>
-    </header>
-    <script>
-        // ===== Dashboard autentifikatsiyasi =====
-        (function () {
-            var STORAGE_KEY = 'dashboardPassword';
-            var memPassword = null;
-            var reprompted = false;
+<div id="login" hidden>
+  <form class="panel">
+    <h1>Gotto boshqaruvi</h1>
+    <label for="pw">Dashboard paroli</label>
+    <input class="field" id="pw" type="password" autocomplete="current-password" required>
+    <p id="loginError" style="color:var(--red)" role="alert"></p>
+    <button class="btn go big">Kirish</button>
+  </form>
+</div>
 
-            function loadPassword() {
-                if (memPassword) return memPassword;
-                try { memPassword = window.localStorage.getItem(STORAGE_KEY) || null; } catch (e) {}
-                return memPassword;
-            }
-            function savePassword(pw) {
-                memPassword = pw || null;
-                try {
-                    if (pw) window.localStorage.setItem(STORAGE_KEY, pw);
-                    else window.localStorage.removeItem(STORAGE_KEY);
-                } catch (e) {}
-            }
-            function askPassword(message) {
-                var pw = null;
-                try { pw = window.prompt(message || 'Dashboard parolini kiriting:'); } catch (e) {}
-                if (pw) savePassword(pw);
-                return pw;
-            }
-
-            if (!loadPassword()) askPassword('Dashboard parolini kiriting:');
-
-            function isApiUrl(input) {
-                var u = (typeof input === 'string') ? input : (input && input.url) || '';
-                try {
-                    var parsed = new URL(u, window.location.href);
-                    return parsed.origin === window.location.origin && parsed.pathname.indexOf('/api/') === 0;
-                } catch (e) { return false; }
-            }
-
-            var originalFetch = window.fetch.bind(window);
-            function withAuth(init) {
-                var opts = Object.assign({}, init || {});
-                var headers = new Headers(opts.headers || {});
-                var pw = loadPassword();
-                if (pw) headers.set('x-dashboard-password', pw);
-                opts.headers = headers;
-                return opts;
-            }
-
-            window.fetch = function (input, init) {
-                if (!isApiUrl(input)) return originalFetch(input, init);
-                return originalFetch(input, withAuth(init)).then(function (res) {
-                    if (res.status !== 401) return res;
-                    savePassword(null);
-                    if (reprompted) return res; // har sahifa yuklanishida faqat bitta qayta so'rov
-                    reprompted = true;
-                    var pw = askPassword('Parol noto\'g\'ri yoki eskirgan. Dashboard parolini qayta kiriting:');
-                    if (!pw) return res;
-                    return originalFetch(input, withAuth(init));
-                });
-            };
-
-            // <img> sarlavha yubora olmaydi: rasmni fetch orqali olib blob URL sifatida qo'yamiz
-            var lastBlobUrl = null;
-            window.loadAuthImage = function (imgEl, src) {
-                if (!imgEl) return;
-                window.fetch(src, { cache: 'no-store' })
-                    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
-                    .then(function (blob) {
-                        if (lastBlobUrl) { try { URL.revokeObjectURL(lastBlobUrl); } catch (e) {} }
-                        lastBlobUrl = URL.createObjectURL(blob);
-                        imgEl.src = lastBlobUrl;
-                    })
-                    .catch(function (e) { console.error('Captcha rasm yuklash xatosi:', e); });
-            };
-        })();
-    </script>
-    <script>
-        window.switchTab = function(name) {
-            try {
-                document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
-                document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
-                var tabBtn = document.getElementById('btn-tab-' + (name === 'terminal' ? 'terminal' : (name === 'chat' ? 'chat' : 'dash')));
-                if (tabBtn) tabBtn.classList.add('active');
-                var targetView = document.getElementById('view-' + name);
-                if (targetView) targetView.classList.add('active');
-                if (name === 'chat') {
-                    var chatBox = document.getElementById('ingame-chat-box');
-                    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
-                }
-            } catch (e) {
-                console.error('switchTab error:', e);
-            }
-        };
-    </script>
-
-    <!-- LIVE CAPTCHA ALERT CARD -->
-    <div id="captcha-alert-banner" style="display: none; background: #2b1117; border: 2px solid #f85149; border-radius: 8px; padding: 14px 18px; margin: 10px 18px; flex-shrink: 0;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-            <div style="font-weight: 700; color: #ff7b72; font-size: 15px; display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 18px;">🚨</span> ALLAYSMP XARITA CAPTCHA TALAB QILINDI <span id="captcha-bot-label" style="color: #58a6ff;"></span>!
-            </div>
-            <span style="font-size: 12px; color: #8b949e;">Server 30 soniya kutadi</span>
-        </div>
-        <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
-            <img id="captcha-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Captcha Xaritasi" style="width: 256px; height: 256px; image-rendering: pixelated; border: 2px solid #58a6ff; border-radius: 6px; background: #fff;">
-            <div style="display: flex; flex-direction: column; gap: 12px; max-width: 340px;">
-                <p style="font-size: 13px; color: #c9d1d9;">Xaritadagi <b>4 ta belgi</b>ni yozing va Yuborishni bosing (yoki Enter):</p>
-                <div style="display: flex; gap: 8px;">
-                    <input id="captcha-input" type="text" placeholder="4 ta belgi..." maxlength="6" style="padding: 10px 14px; font-size: 18px; font-weight: bold; letter-spacing: 4px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #fff; width: 170px; text-align: center; outline: none;" onkeydown="if(event.key==='Enter') submitCaptchaCode()">
-                    <button class="tool-btn" style="background: #238636; color: #fff; border-color: #2ea043; padding: 10px 18px; font-size: 14px; font-weight: 600;" onclick="submitCaptchaCode()">✅ Yuborish</button>
-                </div>
-                <div id="captcha-feedback" style="font-size: 12px; color: #58a6ff;"></div>
-            </div>
-        </div>
+<header id="top">
+  <div id="offline" role="alert" hidden>Dashboard serverga ulana olmayapti, qayta urinilmoqda</div>
+  <div class="wrap">
+    <div>
+      <h1 id="headline">Yuklanmoqda</h1>
+      <p id="subline" class="muted"></p>
     </div>
+    <div id="clock" hidden></div>
+    <div id="stateActions" hidden></div>
+  </div>
+</header>
 
-    <!-- TOAST NOTIFICATION -->
-    <div id="toast-banner"></div>
-
-    <main>
-        <!-- 1. DASHBOARD & MONITORING VIEW (ACTIVE BY DEFAULT) -->
-        <div id="view-dashboard" class="view active">
-            <div class="dash-container">
-                <!-- HERO WIDGETS -->
-                <div class="hero-grid">
-                    <!-- WIDGET 1: KATTA SHARD HISOBALAGICH -->
-                    <div class="hero-card shard-card">
-                        <div>
-                            <div class="hero-header">
-                                <span class="hero-title">💎 Shards Balansi</span>
-                                <span class="live-badge gold"><span class="live-dot"></span> Avtomatik</span>
-                            </div>
-                            <div class="hero-value-big gold" style="margin-top: 10px;">
-                                <span id="dash-shards-total">—</span>
-                                <span style="font-size: 15px; color: var(--text-muted); font-weight: 500;">Shard</span>
-                            </div>
-                            <div class="hero-subtitle" style="margin-top: 6px;">
-                                Jami: <b id="dash-shards-exact" style="color: #fff;">kutilmoqda</b> Shards
-                            </div>
-                            <div class="hero-subtitle" style="color: var(--green); font-weight: 600; margin-top: 2px;">
-                                Sessiya: +<span id="dash-shards-session">0</span> Shards
-                            </div>
-                        </div>
-                        <div style="margin-top: 10px;">
-                            <button class="btn-tool-action" style="width: 100%;" onclick="checkShardsAction()">
-                                🔄 Balansni yangilash
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- WIDGET 2: SUBSERVER INDIKATORI & NAVBAT -->
-                    <div class="hero-card server-card">
-                        <div>
-                            <div class="hero-header">
-                                <span class="hero-title">🌐 Subserver & AFK Holati</span>
-                                <span class="live-badge blue" id="dash-ping-badge">Ping: -- ms</span>
-                            </div>
-                            <div style="margin-top: 10px;">
-                                <div id="dash-subserver-badge" class="badge-status badge-status-yellow">
-                                    Yuklanmoqda...
-                                </div>
-                            </div>
-                            <div class="hero-subtitle" style="margin-top: 10px;">
-                                Server: <b>allaysmp.pro:25565</b> (MC 1.21.1)
-                            </div>
-                            <div class="hero-subtitle" style="margin-top: 2px;">
-                                Bot holati: <b id="dash-bot-status-text" style="color: #fff;">...</b> • Joylashuv: <b id="dash-target-loc">afk</b>
-                            </div>
-
-                            <!-- VELOCITY QUEUE PROGRESS BAR -->
-                            <div id="queue-box" style="display: none; margin-top: 10px;">
-                                <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:var(--yellow); margin-bottom: 4px;">
-                                    <span>⏳ Velocity Navbat (60-80s)</span>
-                                    <span id="queue-timer-val">80s qoldi</span>
-                                </div>
-                                <div class="progress-track"><div id="queue-progress-bar" class="progress-fill"></div></div>
-                                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Navbat tugashi kutilmoqda</div>
-                            </div>
-                        </div>
-                        <div style="margin-top: 10px;">
-                            <button class="btn-tool-action" style="width: 100%;" onclick="quickSend('/afk')">
-                                ⚡️ /afk buyrug'ini yuborish
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- WIDGET 3: 1-BOSISHDA AFK GA QAYTARISH TUGMASI -->
-                    <div class="hero-card action-card">
-                        <div>
-                            <div class="hero-header">
-                                <span class="hero-title">🔄 Bot Boshqaruvi</span>
-                            </div>
-                            <div style="margin-top: 14px;">
-                                <button class="btn-hero-recover" onclick="recoverAfkAction()">
-                                    🔄 AFK ga qaytarish
-                                </button>
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: 8px; margin-top: 14px;">
-                            <button class="btn-tool-action" style="flex: 1;" onclick="botAction('start')">▶️ Start</button>
-                            <button class="btn-tool-action" style="flex: 1;" onclick="botAction('stop')">⏹ Stop</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SECONDARY GRID (BOT PROFILI, KEEP-ALIVE, 4x VOTE) -->
-                <div class="secondary-grid">
-                    <div id="bots-cards-container" style="display: contents;">
-                        <div class="card">
-                            <div class="card-header">Bot #1: Gotto 🎮</div>
-                            <div id="stat-bot-status" class="stat-val" >Yuklanmoqda...</div>
-                            <div id="stat-bot-server" class="stat-desc">Server: allaysmp.pro (economy)</div>
-                            <div id="stat-bot-uptime" class="stat-desc">Ish vaqti: ...</div>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-header">Render Anti-Sleep ⚡️</div>
-                        <div class="stat-val" style="color: var(--yellow);">Uyg'oq</div>
-                        <div class="stat-desc">Har 3 daqiqada /health ping</div>
-                    </div>
-
-                    <!-- 4x VOTE SLOTS -->
-                    <div class="card">
-                        <div class="card-header">Vote #1: Minecraft-MP 🗳</div>
-                        <div id="vote-1-time" class="stat-val">Yuklanmoqda...</div>
-                        <div class="vote-btn-group">
-                            <a id="vote-1-link" href="https://minecraft-mp.com/server/350645/vote/" target="_blank" rel="noopener" class="btn-vote-link">🔗 Ovoz berish</a>
-                            <button class="btn-vote-action" onclick="recordVote(1)">✅ Ovoz berdim</button>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-header">Vote #2: MinecraftServers 🗳</div>
-                        <div id="vote-2-time" class="stat-val">Yuklanmoqda...</div>
-                        <div class="vote-btn-group">
-                            <a id="vote-2-link" href="https://minecraftservers.org/vote/684238" target="_blank" rel="noopener" class="btn-vote-link">🔗 Ovoz berish</a>
-                            <button class="btn-vote-action" onclick="recordVote(2)">✅ Ovoz berdim</button>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-header">Vote #3: BestServers 🗳</div>
-                        <div id="vote-3-time" class="stat-val">Yuklanmoqda...</div>
-                        <div class="vote-btn-group">
-                            <a id="vote-3-link" href="https://www.bestserversminecraft.net/server/471/allaysmp?tab=vote" target="_blank" rel="noopener" class="btn-vote-link">🔗 Ovoz berish</a>
-                            <button class="btn-vote-action" onclick="recordVote(3)">✅ Ovoz berdim</button>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="card-header">Vote #4: ServerList 🗳</div>
-                        <div id="vote-4-time" class="stat-val">Yuklanmoqda...</div>
-                        <div class="vote-btn-group">
-                            <a id="vote-4-link" href="https://serverlist.net/server/allaysmp" target="_blank" rel="noopener" class="btn-vote-link">🔗 Ovoz berish</a>
-                            <button class="btn-vote-action" onclick="recordVote(4)">✅ Ovoz berdim</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<main class="wrap">
+  <section data-page="home">
+    <div class="cols">
+      <div class="stack">
+        <div class="panel">
+          <dl class="facts">
+            <div><dt>Shard</dt><dd id="fShards" style="color:var(--gold)">…</dd></div>
+            <div><dt>Soatiga</dt><dd id="fRate">…</dd></div>
+            <div><dt>Pul</dt><dd id="fMoney">…</dd></div>
+            <div><dt>Ping</dt><dd id="fPing">…</dd></div>
+            <div><dt>Joyi</dt><dd id="fPos">…</dd></div>
+            <div><dt>Ulangan</dt><dd id="fUptime">…</dd></div>
+          </dl>
+          <div class="row" style="margin-top:14px">
+            <button class="btn small" data-act="/api/shards/check">Shardni yangilash</button>
+            <button class="btn small" data-cmd="/balance">Pulni yangilash</button>
+          </div>
         </div>
 
-        <!-- 2. IN-GAME CHAT VIEW -->
-        <div id="view-chat" class="view">
-            <div class="chat-container">
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 2px 4px;">
-                    <div style="font-size: 13px; font-weight: 700; color: #58a6ff;">💬 Minecraft Jonli Chati</div>
-                </div>
-
-                <div id="ingame-chat-box" class="chat-messages-box">
-                    <div class="chat-msg-row">
-                        <span class="chat-msg-time">--:--:--</span>
-                        <span class="chat-msg-author system">[Tizim]</span>
-                        <span class="chat-msg-text">O'yin ichidagi xabarlar kutilmoqda...</span>
-                    </div>
-                </div>
-
-                <div class="chat-controls-bar">
-                    <div class="chat-input-row">
-                        <select id="chat-target" class="search-box" style="width: 140px; cursor: pointer;">
-                            <option value="all">Barchasi (All)</option>
-                            <option value="Gotto">Gotto</option>
-                        </select>
-                        <input type="text" id="chat-msg" class="chat-input" placeholder="O'yin chatiga xabar yoki buyruq yozing..." onkeydown="if(event.key==='Enter') sendChatMessage()">
-                        <button class="btn-send" onclick="sendChatMessage()">Yuborish</button>
-                    </div>
-
-                    <!-- KENGAYTIRILGAN TEZKOR BUYRUQLAR (QUICK CHIPS) -->
-                    <div class="quick-chips-wrapper">
-                        <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">⚡️ Tezkor:</span>
-                        <button class="quick-chip" onclick="quickSend('/afk')">⚡️ /afk</button>
-                        <button class="quick-chip" onclick="quickSend('/server economy')">🔄 /server economy</button>
-                        <button class="quick-chip" onclick="quickSend('/shards')">💎 /shards</button>
-                        <button class="quick-chip" onclick="quickSend('/tpaccept Fingoxenpro')">🤝 /tpaccept Fingoxenpro</button>
-                        <button class="quick-chip" onclick="quickSend('/tpaccept')">✅ /tpaccept</button>
-                        <button class="quick-chip" onclick="quickSend('/tpahere Fingoxenpro')">📍 /tpahere Fingoxenpro</button>
-                        <button class="quick-chip" onclick="quickSend('/home 1')">🏠 /home 1</button>
-                        <button class="quick-chip" onclick="quickSend('/spawn')">🗺 /spawn</button>
-                        <button class="quick-chip" onclick="quickSend('/balance')">💰 /balance</button>
-                        <button class="quick-chip" onclick="quickSend('/vote')">🗳 /vote</button>
-                        <button class="quick-chip" onclick="quickSend('/clan')">⚔️ /clan</button>
-                        <button class="quick-chip" onclick="quickSend('/kit')">📦 /kit</button>
-                        <button class="quick-chip" onclick="quickSend('/tpa Fingoxenpro')">👤 /tpa Fingoxenpro</button>
-                    </div>
-                </div>
-            </div>
+        <div class="panel">
+          <h2>Botni ko'chirish</h2>
+          <button class="btn go big" data-act="/api/bot/recover_afk">AFK ga bor</button>
+          <form class="row" id="homeForm" style="margin-top:12px">
+            <input class="field grow" id="homeName" placeholder="Home nomi, masalan 1" autocomplete="off" aria-label="Home nomi">
+            <button class="btn">Uyga bor</button>
+            <button class="btn" type="button" data-cmd="/spawn">Spawn</button>
+          </form>
+          <form class="row" id="tpForm" style="margin-top:8px">
+            <input class="field grow" id="tpName" list="nicks" placeholder="O'yinchi niki" autocomplete="off" aria-label="O'yinchi niki">
+            <button class="btn" value="tpa">Oldiga bor</button>
+            <button class="btn" value="tpahere">Yoniga chaqir</button>
+            <button class="btn" value="tpaccept">So'rovini qabul qil</button>
+          </form>
+          <datalist id="nicks"></datalist>
         </div>
 
-        <!-- 3. TERMINAL LOGS VIEW -->
-        <div id="view-terminal" class="view">
-            <div class="terminal-container">
-                <div class="toolbar">
-                    <div class="filters">
-                        <span class="chip active" onclick="setFilter('all', this)">Barchasi</span>
-                        <span class="chip" onclick="setFilter('mineflayer', this)">Mineflayer 🎮</span>
-                        <span class="chip" onclick="setFilter('queue', this)">Navbat/Watchdog ⏳</span>
-                        <span class="chip" onclick="setFilter('keepalive', this)">KeepAlive ⚡️</span>
-                        <span class="chip" onclick="setFilter('error', this)">Xatolar ⚠️</span>
-                        <input type="text" id="log-search" class="search-box" placeholder="🔎 Loglarda qidiruv..." oninput="handleSearch(this.value)">
-                    </div>
-                    <div class="actions">
-                        <button class="tool-btn" onclick="downloadLogs()">💾 .txt Yuklash</button>
-                        <button class="tool-btn" onclick="copyLogs()">📋 Nusxa olish</button>
-                        <button class="tool-btn" onclick="clearScreen()">🧹 Tozalash</button>
-                        <button id="btn-autoscroll" class="tool-btn btn-toggle-on" onclick="toggleAutoScroll()">⬇️ Avto-skroll: ON</button>
-                        <button class="tool-btn" onclick="fetchLogs()">🔄</button>
-                    </div>
-                </div>
-                <div id="terminal-view"><div class="log-line log-system">Loglar yuklanmoqda...</div></div>
-            </div>
+        <div class="panel">
+          <h2>AFK taymeri</h2>
+          <p id="timerText" class="muted">Belgilangan vaqtdan keyin bot o'zi AFK ga qaytadi.</p>
+          <form class="row" id="timerForm" style="margin-top:10px">
+            <button class="btn" type="button" data-timer="10m">10 daqiqa</button>
+            <button class="btn" type="button" data-timer="1h">1 soat</button>
+            <button class="btn" type="button" data-timer="3h">3 soat</button>
+            <input class="field" style="flex:1 1 100px" id="timerInput" placeholder="45m, 12h" autocomplete="off" aria-label="Boshqa vaqt">
+            <button class="btn">Qo'yish</button>
+            <button class="btn stop" type="button" id="timerCancel" hidden>Bekor qilish</button>
+          </form>
         </div>
-    </main>
 
-    <footer>
-        <div id="footer-count">Ko'rsatilmoqda: 0 ta qator (Oxirgi 2 soat)</div>
-        <div id="footer-uptime">Render Server: Onlayn</div>
-    </footer>
+        <div class="panel">
+          <h2>Quvvat</h2>
+          <div class="row">
+            <button class="btn go grow" data-act="/api/bot/start">Yoqish</button>
+            <button class="btn grow" data-act="/api/bot/restart" data-ask="Bot serverdan chiqib qayta kiradi. Davom etasanmi?">Qayta ulash</button>
+            <button class="btn stop grow" data-act="/api/bot/stop" data-ask="Bot serverdan chiqadi va o'zi qaytmaydi. To'xtatasanmi?">To'xtatish</button>
+          </div>
+        </div>
+      </div>
 
-    <script>
-        let allLogs = [];
-        let autoScroll = true;
-        let currentFilter = 'all';
-        let searchQuery = '';
-        let activeCaptchaBot = null;
-        let shownCaptchaId = null;
-        let toastTimer = null;
+      <div class="stack">
+        <div class="panel">
+          <h2>Chat</h2>
+          <div class="feed" id="homeChat" role="log" tabindex="0" aria-label="Chat"></div>
+          <form class="row sendForm" style="margin-top:8px">
+            <input class="field grow" maxlength="250" placeholder="Xabar yoki /buyruq" autocomplete="off" aria-label="Xabar yoki buyruq">
+            <button class="btn go">Yuborish</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Tez buyruqlar</h2>
+          <div class="row" id="quick"></div>
+          <form class="row" id="quickForm" style="margin-top:10px">
+            <input class="field grow" id="quickInput" placeholder="/warp cpvp" maxlength="80" autocomplete="off" aria-label="Yangi tez buyruq">
+            <button class="btn">Qo'shish</button>
+            <button class="btn" type="button" id="quickEdit" aria-pressed="false">O'chirish</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        function showToast(msg, duration = 3000) {
-            const toast = document.getElementById('toast-banner');
-            toast.innerText = msg;
-            toast.style.display = 'block';
-            if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.style.display = 'none';
-            }, duration);
-        }
+  <section data-page="chat" hidden>
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0" class="grow">Chat</h2>
+        <select class="field" id="chatFilter" style="width:auto" aria-label="Nimani ko'rsatish">
+          <option value="people">Faqat odamlar</option>
+          <option value="mine">Menga tegishli</option>
+          <option value="all">Hammasi</option>
+        </select>
+      </div>
+      <div class="feed" id="chatFeed" role="log" tabindex="0" aria-label="To'liq chat"></div>
+      <form class="row sendForm" style="margin-top:8px">
+        <input class="field grow" maxlength="250" placeholder="Xabar yoki /buyruq (tepaga strelka: oldingisi)" autocomplete="off" aria-label="Xabar yoki buyruq">
+        <button class="btn go">Yuborish</button>
+      </form>
+      <p class="muted" style="margin-top:8px">Nikni bossang, unga shaxsiy xabar yozasan.</p>
+    </div>
+  </section>
 
-        function switchTab(name) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-            const tabBtn = document.getElementById('btn-tab-' + (name === 'terminal' ? 'terminal' : (name === 'chat' ? 'chat' : 'dash')));
-            if (tabBtn) tabBtn.classList.add('active');
-            const targetView = document.getElementById('view-' + name);
-            if (targetView) targetView.classList.add('active');
+  <section data-page="bag" hidden>
+    <div class="panel"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Sumka</h2><button class="btn small" id="bagRefresh">Yangilash</button></div><div id="bag"></div></div>
+  </section>
 
-            if (name === 'chat') {
-                const chatBox = document.getElementById("ingame-chat-box");
-                if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
-            }
-        }
+  <section data-page="players" hidden>
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0" id="playersTitle">O'yinchilar</h2><input class="field" style="width:220px" id="playerSearch" type="search" placeholder="Nik qidirish" aria-label="Nik qidirish"></div>
+      <div id="players"></div>
+    </div>
+  </section>
 
-        function setFilter(name, el) {
-            currentFilter = name;
-            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            renderLogs();
-        }
+  <section data-page="history" hidden>
+    <div class="stack">
+      <div class="panel"><h2>Shardlar, oxirgi 24 soat</h2><div id="chartBox"></div></div>
+      <div class="panel"><dl class="facts" id="stats"></dl></div>
+      <div class="panel" id="banBox" hidden>
+        <h2>Ban oldidagi loglar</h2>
+        <p class="muted" id="banInfo"></p>
+        <div class="row" style="margin-top:10px"><button class="btn" id="banShow">Ko'rsatish</button><button class="btn" id="banSave">Yuklab olish</button></div>
+        <div class="feed" id="banLogs" style="height:360px;margin-top:10px" tabindex="0" hidden></div>
+      </div>
+      <div class="panel">
+        <div class="row" style="margin-bottom:10px">
+          <h2 class="grow" style="margin:0">Bot nimalar qildi</h2>
+          <select class="field" id="actFilter" style="width:auto" aria-label="Turi">
+            <option value="">Hammasi</option><option value="game,win">O'yinlar</option><option value="tp,afk,menu">Ko'chish va AFK</option>
+            <option value="owner">Buyruqlarim</option><option value="ban,disconnect,connect,captcha">Ulanish va ban</option><option value="death">O'limlar</option>
+          </select>
+        </div>
+        <div id="activity"></div>
+      </div>
+    </div>
+  </section>
 
-        function handleSearch(val) {
-            searchQuery = val.trim().toLowerCase();
-            renderLogs();
-        }
+  <section data-page="logs" hidden>
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px">
+        <h2 class="grow" style="margin:0">Loglar</h2>
+        <input class="field" style="width:220px" id="logSearch" type="search" placeholder="Qidirish" aria-label="Loglardan qidirish">
+        <select class="field" id="logFilter" style="width:auto" aria-label="Log turi"><option value="system">Chatsiz</option><option value="all">Hammasi</option><option value="error">Xatolar</option></select>
+      </div>
+      <div class="feed" id="logFeed" tabindex="0" aria-label="Loglar"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="logCopy">Nusxa olish</button><button class="btn" id="logSave">Yuklab olish</button></div>
+    </div>
+  </section>
 
-        function toggleAutoScroll() {
-            autoScroll = !autoScroll;
-            const btn = document.getElementById("btn-autoscroll");
-            if (autoScroll) {
-                btn.className = "tool-btn btn-toggle-on";
-                btn.innerText = "⬇️ Avto-skroll: ON";
-                scrollToBottom();
-            } else {
-                btn.className = "tool-btn btn-toggle-off";
-                btn.innerText = "⬇️ Avto-skroll: OFF";
-            }
-        }
+  <section data-page="vote" hidden><div class="panel"><h2>Ovoz berish</h2><p class="muted">Har ovoz uchun server Vote Key va 25 shard beradi.</p><div id="votes"></div></div></section>
 
-        function scrollToBottom() {
-            const term = document.getElementById("terminal-view");
-            if (term) term.scrollTop = term.scrollHeight;
-        }
+  <section data-page="settings" hidden>
+    <div class="cols">
+      <div class="panel">
+        <h2>Bot</h2>
+        <label class="toggle"><span>Chat o'yinlariga javob berish</span><input type="checkbox" id="sGames"></label>
+        <div id="games"></div>
+        <label class="toggle" for="sDelay"><span>Javobdan oldin kutish<small id="sDelayText"></small></span></label>
+        <input type="range" id="sDelay" min="1" max="25" step="1" style="width:100%;height:44px;accent-color:#5fae42">
+        <label class="toggle"><span>Yashil tugmani o'zi bosish<small>Tp tasdiqlash menyusida. Do'kon menyulariga tegmaydi.</small></span><input type="checkbox" id="sGreen"></label>
+        <form id="ownersForm" style="margin-top:14px">
+          <label for="sOwners">Botga buyruq bera oladiganlar</label>
+          <div class="row" style="margin-top:6px"><input class="field grow" id="sOwners" autocomplete="off"><button class="btn">Saqlash</button></div>
+          <p class="muted" style="margin-top:6px">Niklarni vergul bilan ajrat.</p>
+        </form>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <h2>Shu qurilma</h2>
+          <label class="toggle"><span>Bildirishnomalar<small>Ban, captcha, uzilish va yutuqda. Sahifa ochiq turishi kerak.</small></span><input type="checkbox" id="sNotify"></label>
+          <label class="toggle"><span>Captcha ovozi</span><input type="checkbox" id="sSound"></label>
+          <button class="btn stop" id="logout" style="margin-top:14px">Dashboarddan chiqish</button>
+        </div>
+        <div class="panel">
+          <h2>O'yin ichidagi buyruqlar</h2>
+          <table><tbody>
+            <tr><td><b>!afk</b></td><td>Hoziroq AFK ga boradi</td></tr>
+            <tr><td><b>!afk 45m</b></td><td>45 daqiqadan keyin (s, m, h)</td></tr>
+            <tr><td><b>!tp</b> yoki <b>kel</b></td><td>Yoningga keladi</td></tr>
+            <tr><td><b>!tpaccept</b></td><td>Tp so'rovini qabul qiladi</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
 
-        function clearScreen() {
-            document.getElementById("terminal-view").innerHTML = '<div class="log-line log-system">Terminal tozalandi.</div>';
-        }
+<div id="hud">
+  <div class="vitals"><div class="pips" id="hp" role="img"></div><div id="xpLevel"></div><div class="pips" id="food" role="img"></div></div>
+  <div class="xp"><div id="xpBar"></div></div>
+  <nav aria-label="Bo'limlar" id="nav"></nav>
+</div>
+<div id="toast" role="status" hidden></div>
 
-        function copyLogs() {
-            const txt = allLogs.map(l => '[' + l.time + '] ' + l.message).join('\\n');
-            navigator.clipboard.writeText(txt).then(() => { showToast("📋 Loglar nusxalandi!"); });
-        }
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// Hamma matn textContent orqali qo'yiladi: o'yinchi yozgan narsa hech qachon HTML bo'lib ishlamaydi
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'on') for (const [e, f] of Object.entries(v)) n.addEventListener(e, f);
+    else if (k === 'class') n.className = v;
+    else if (k === 'style') n.style.cssText = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...kids.flat().filter(x => x != null && x !== false));
+  return n;
+}
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+};
+const pad = n => String(n).padStart(2, '0');
+const clock = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
+const date = ms => { const d = new Date(ms); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+function span(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  if (d) return d + ' kun ' + h + ' soat';
+  if (h) return h + ' soat ' + m + ' daq';
+  return m ? m + ' daq' : sec + ' s';
+}
+function countdown(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400);
+  return (d ? d + ' kun ' : '') + pad(Math.floor(s % 86400 / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60);
+}
 
-        function downloadLogs() {
-            const txt = allLogs.map(l => '[' + l.time + '] ' + l.message).join('\\n');
-            const blob = new Blob([txt], { type: "text/plain" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = 'mc_bot_logs_' + Date.now() + '.txt';
-            a.click();
-            URL.revokeObjectURL(url);
-        }
+/* ---------- Server bilan aloqa ---------- */
+let password = null;
+try { password = localStorage.getItem('dashboardPassword'); } catch (_) {}
 
-        function colorize(msg) {
-                        if (msg.includes("ERROR") || msg.includes("Xatolik") || msg.includes("Error") || msg.includes("KICK")) return "log-error";
-            if (msg.includes("Muvaffaqiyatli") || msg.includes("OK") || msg.includes("tayyor") || msg.includes("active")) return "log-success";
-            if (msg.includes("[Mineflayer")) return "log-mineflayer";
-            if (msg.includes("[KeepAlive]")) return "log-keepalive";
-            return "log-info";
-        }
+async function api(path, body) {
+  const opts = { headers: { 'x-dashboard-password': password || '' }, cache: 'no-store' };
+  if (body !== undefined) {
+    opts.method = 'POST';
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  if (res.status === 401) { showLogin(password ? "Parol noto'g'ri. Render'dagi DASHBOARD_PASSWORD ni yoz." : ''); throw new Error('login'); }
+  if (path.startsWith('/api/captcha.png')) return res.blob();
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Server xatosi: ' + res.status);
+  return data;
+}
 
-        function fmtUptime(sec) {
-            sec = Number(sec) || 0;
-            const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
-            return h ? h + ' soat ' + m + ' daq' : (m ? m + ' daq' : sec + ' s');
-        }
+async function act(path, body) {
+  try {
+    const r = await api(path, body || {});
+    toast(r.success ? (r.message || 'Bajarildi') : (r.error || r.message || 'Bajarilmadi'), !r.success);
+    pollState(); pollLogs();
+    return r.success;
+  } catch (e) {
+    if (e.message !== 'login') toast(e.message === 'Failed to fetch' ? "Serverga ulanib bo'lmadi, internetni tekshir" : e.message, true);
+    return false;
+  }
+}
+const command = text => act('/api/bot/chat', { text });
 
-        function escapeHtml(str) {
-            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-        }
+let toastTimer;
+function toast(text, bad) {
+  const t = $('toast');
+  t.textContent = text; t.className = bad ? 'bad' : ''; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 6000 : 3000);
+}
 
-        function renderLogs() {
-            const term = document.getElementById("terminal-view");
-            if (!term) return;
-            if (!allLogs || allLogs.length === 0) {
-                term.innerHTML = '<div class="log-line log-system">Loglar kutilmoqda...</div>';
-                document.getElementById("footer-count").innerText = "Ko'rsatilmoqda: 0 ta qator";
-                return;
-            }
+function showLogin(error) {
+  $('loginError').textContent = error || '';
+  if ($('login').hidden) { $('login').hidden = false; $('pw').focus(); }
+}
+$('login').querySelector('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  password = $('pw').value;
+  try {
+    await api('/api/state');
+    try { localStorage.setItem('dashboardPassword', password); } catch (_) {}
+    $('login').hidden = true; $('pw').value = '';
+    pollState(); pollLogs();
+  } catch (err) { if (err.message !== 'login') $('loginError').textContent = "Serverga ulanib bo'lmadi"; }
+});
+$('logout').addEventListener('click', () => {
+  password = null;
+  try { localStorage.removeItem('dashboardPassword'); } catch (_) {}
+  showLogin();
+});
 
-            const filtered = allLogs.filter(function(l) {
-                const msg = l.message;
-                if (currentFilter === 'mineflayer' && !msg.includes('[Mineflayer')) return false;
-                if (currentFilter === 'keepalive' && !msg.includes('[KeepAlive]')) return false;
-                if (currentFilter === 'queue' && !msg.includes('Navbat') && !msg.includes('Watchdog') && !msg.includes('queue')) return false;
-                if (currentFilter === 'error' && !msg.includes('ERROR') && !msg.includes('Xatolik') && !msg.includes('KICK')) return false;
+/* ---------- Bo'limlar ---------- */
+const PAGES = [['home', '🎮', 'Bosh'], ['chat', '💬', 'Chat'], ['bag', '🎒', 'Sumka'], ['players', '👥', 'Odamlar'], ['history', '📋', 'Tarix'], ['logs', '📜', 'Loglar'], ['vote', '🗳', 'Ovoz'], ['settings', '⚙️', 'Sozlama']];
+let page = 'home';
+$('nav').append(...PAGES.map(([id, icon, name], i) => el('button', { 'data-go': id, title: name + ' (' + (i + 1) + ')', on: { click: () => go(id) } }, el('span', { 'aria-hidden': 'true' }, icon), name)));
+function go(id) {
+  if (!PAGES.some(p => p[0] === id)) id = 'home';
+  page = id;
+  document.querySelectorAll('[data-page]').forEach(s => { s.hidden = s.dataset.page !== id; });
+  document.querySelectorAll('[data-go]').forEach(b => b.dataset.go === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  try { history.replaceState(null, '', '#' + id); } catch (_) {}
+  window.scrollTo(0, 0);
+  renderFeeds(true); pollPage();
+}
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !$('login').hidden) return;
+  const p = PAGES[Number(e.key) - 1];
+  if (p) go(p[0]);
+  if (e.key === '/') { e.preventDefault(); if (page !== 'chat') go('home'); document.querySelector('[data-page=' + page + '] .sendForm input').focus(); }
+});
 
-                if (searchQuery && !msg.toLowerCase().includes(searchQuery) && !l.time.includes(searchQuery)) {
-                    return false;
-                }
-                return true;
-            });
+/* ---------- Holat ---------- */
+let S = null, bot = null, skew = 0, captchaShown = null, prev = {};
+const NAMES = { home: 'uyida', spawn: 'spawnda', warp: 'warpda', tp: "o'yinchi yonida", rtp: 'tasodifiy joyda' };
 
-            document.getElementById("footer-count").innerText = "Ko'rsatilmoqda: " + filtered.length + " / Jami: " + allLogs.length + " ta qator";
+function describe(b) {
+  if (b.status === 'stopped') return ["To'xtatilgan", 'bad', "«Yoqish» ni bossang, serverga kiradi."];
+  if (b.ban) return ['Ban olgan', 'bad', (b.ban.reason || 'Sababi yozilmagan') + (b.ban.by ? ', bergan: ' + b.ban.by : '') + (b.ban.until ? '. Qaytadi: ' + date(b.ban.until) : ". Muddatsiz, o'zi qaytmaydi")];
+  if (b.is_captcha_pending) return ['Captcha kutyapti', 'bad', 'Rasmdagi kodni 30 soniya ichida yoz.'];
+  if (b.is_queue_waiting) return ['Economy navbatida', 'wait', 'Server ' + b.queue_remaining_seconds + ' soniyagacha kiritadi.'];
+  if (b.status === 'afk_active') return b.afk_verified ? ["AFK hovuzida, shard yig'yapti", 'ok', ''] : ['AFK ga ketyapti', 'wait', 'Server tasdig\'i kutilmoqda.'];
+  if (b.current_server === 'economy' && b.status !== 'reconnecting') return ['Bot ' + (NAMES[b.target_location] || 'economyda') + ' turibdi', 'wait', "Hozir shard yig'ilmayapti."];
+  if (b.status === 'logged_in') return ['Lobbyda', 'wait', "Economy ga o'tmoqda."];
+  if (b.status === 'connecting') return ['Serverga ulanyapti', 'wait', ''];
+  return ['Qayta ulanishni kutyapti', 'wait', b.last_message ? 'Oxirgi xabar: ' + b.last_message : ''];
+}
 
-            term.innerHTML = filtered.map(function(l) {
-                const cls = colorize(l.message);
-                return '<div class="log-line"><span class="log-time">' + l.time + '</span><span class="' + cls + '">' + escapeHtml(l.message) + '</span></div>';
-            }).join("");
+let stateBusy = false;
+async function pollState() {
+  if (stateBusy || !$('login').hidden) return;
+  stateBusy = true;
+  try {
+    const r = await api('/api/state');
+    S = r.data; bot = (S.bots || [])[0]; skew = r.now - Date.now();
+    $('offline').hidden = true;
+    if (bot) renderState();
+  } catch (e) { if (e.message !== 'login') $('offline').hidden = false; }
+  finally { stateBusy = false; }
+}
 
-            if (autoScroll) scrollToBottom();
-        }
+function pips(node, value, color, label) {
+  node.setAttribute('aria-label', label + ': ' + Math.round(value) + '/20');
+  node.replaceChildren(...Array.from({ length: 10 }, (_, i) => el('div', { class: 'pip', style: '--c:' + color + ';--f:' + Math.max(0, Math.min(1, value / 2 - i)) * 100 + '%' })));
+}
 
-        function renderInGameChat() {
-            const chatBox = document.getElementById("ingame-chat-box");
-            if (!chatBox) return;
+function renderState() {
+  const [title, tone, sub] = describe(bot);
+  $('headline').textContent = title; $('headline').dataset.tone = tone; $('subline').textContent = sub; $('subline').hidden = !sub;
+  document.title = (tone === 'bad' ? '⚠ ' : '') + title + ', ' + bot.username;
+  const online = !['stopped', 'banned', 'reconnecting', 'connecting'].includes(bot.status);
 
-            const chatLogs = allLogs.filter(l => {
-                const m = l.message;
-                return m.includes('[CHAT]') || m.includes('[WHISPER]') || m.includes('[MSG]') ||
-                       m.includes('[AUTO-TPA]') || m.includes('[OWNER_CMD]') || m.includes('[ShardTracker]') ||
-                       m.includes('Shard') || m.includes('teleported');
-            });
+  const sh = S.shards || {};
+  $('fShards').textContent = sh.synced ? Number(sh.total).toLocaleString('en-US') : 'kutilmoqda';
+  $('fMoney').textContent = bot.money || '-';
+  $('fPing').textContent = online ? bot.ping + ' ms' : '-';
+  $('fPos').textContent = bot.position ? bot.position.x + ' ' + bot.position.y + ' ' + bot.position.z : '-';
+  $('fUptime').textContent = online ? span(bot.uptime) : '-';
+  pips($('hp'), online ? bot.health : 0, '#e2413c', 'Jon');
+  pips($('food'), online ? bot.food : 0, '#c98a3c', 'Ochlik');
+  $('xpLevel').textContent = online && bot.level ? bot.level + ' lvl' : '';
+  $('xpBar').style.width = (online ? bot.level_progress * 100 : 0) + '%';
 
-            if (chatLogs.length === 0) {
-                chatBox.innerHTML = '<div class="chat-msg-row"><span class="chat-msg-time">--:--:--</span><span class="chat-msg-author system">[Tizim]</span><span class="chat-msg-text">O&#39;yin ichidagi xabarlar kutilmoqda...</span></div>';
-                return;
-            }
+  // Captcha va ban harakatlari
+  const box = $('stateActions');
+  if (bot.is_captcha_pending) {
+    if (captchaShown !== bot.captcha_id) { captchaShown = bot.captcha_id; showCaptcha(); }
+  } else if (bot.ban) {
+    if (captchaShown !== 'ban') {
+      captchaShown = 'ban';
+      box.replaceChildren(el('div', { class: 'row' },
+        el('button', { class: 'btn', on: { click: () => act('/api/bot/unban_check') } }, 'Ban ochilganini tekshirish'),
+        el('button', { class: 'btn', on: { click: () => go('history') } }, "Nima bo'lganini ko'rish")));
+      box.hidden = false;
+    }
+  } else { captchaShown = null; box.hidden = true; box.replaceChildren(); }
 
-            const atBottom = (chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight) < 40;
+  $('timerCancel').hidden = bot.afk_in_sec == null;
+  alerts(); tick(); renderVotes(); renderSettings();
+}
 
-            chatBox.innerHTML = chatLogs.slice(-150).map(l => {
-                const msg = l.message;
-                let author = '[Server]';
-                let authorCls = 'system';
-                let text = msg;
+async function showCaptcha() {
+  const box = $('stateActions');
+  const input = el('input', { class: 'field', maxlength: 8, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Captcha kodi', placeholder: 'Rasmdagi kod', style: 'font-size:22px' });
+  const img = el('img', { alt: 'Serverdan kelgan captcha rasmi' });
+  box.replaceChildren(el('div', { class: 'captcha' }, img,
+    el('form', { class: 'row', on: { submit: e => { e.preventDefault(); if (input.value.trim()) act('/api/captcha/solve', { code: input.value.trim(), bot: bot.username }); } } }, input, el('button', { class: 'btn go' }, 'Kodni yuborish'))));
+  box.hidden = false; window.scrollTo(0, 0); input.focus();
+  try {
+    const blob = await api('/api/captcha.png?bot=' + encodeURIComponent(bot.username) + '&t=' + Date.now());
+    const url = URL.createObjectURL(blob);
+    img.onload = () => URL.revokeObjectURL(url);
+    img.src = url;
+  } catch (_) {}
+}
 
-                if (msg.includes('[CHAT]')) {
-                    const content = msg.replace(/^.*\[CHAT\]\s*/, '').trim();
-                    const match = content.match(/^<([^>]+)>\s*(.*)/) || content.match(/^([A-Za-z0-9_]{3,16}):\s*(.*)/);
-                    if (match) {
-                        author = match[1];
-                        text = match[2];
-                        authorCls = author.toLowerCase().includes('fingoxen') ? 'owner' : (author.toLowerCase().includes('gotto') ? 'bot' : '');
-                    } else {
-                        author = '💬 Chat';
-                        text = content;
-                    }
-                } else if (msg.includes('[WHISPER]')) {
-                    const content = msg.replace(/^.*\[WHISPER\]\s*/, '').trim();
-                    author = '🤫 Whisper';
-                    authorCls = 'owner';
-                    text = content;
-                } else if (msg.includes('[AUTO-TPA]')) {
-                    author = '🤝 Auto-TPA';
-                    authorCls = 'owner';
-                    text = msg.replace(/^.*\[AUTO-TPA\]\s*/, '');
-                } else if (msg.includes('[OWNER_CMD]')) {
-                    author = '👑 Owner';
-                    authorCls = 'owner';
-                    text = msg.replace(/^.*\[OWNER_CMD\]\s*/, '');
-                } else if (msg.includes('[ShardTracker]') || msg.includes('Shard')) {
-                    author = '💎 Shards';
-                    authorCls = 'owner';
-                    text = msg.replace(/^.*\[ShardTracker\]\s*/, '');
-                }
+function tick() {
+  if (!bot) return;
+  const now = Date.now() + skew, c = $('clock');
+  const until = bot.ban && bot.ban.until;
+  c.hidden = !until;
+  if (until) c.textContent = countdown(until - now);
+  if (bot.afk_at) $('timerText').textContent = 'Bot ' + countdown(bot.afk_at - now) + ' dan keyin AFK ga boradi.';
+  else $('timerText').textContent = "Belgilangan vaqtdan keyin bot o'zi AFK ga qaytadi.";
+}
+setInterval(tick, 1000);
 
-                let textCls = 'chat-msg-text';
-                if (text.includes('Shard') || text.includes('💎')) textCls += ' shard-reward';
-                if (text.includes('TPA') || text.includes('teleport')) textCls += ' tpa-alert';
+/* ---------- Bildirishnoma ---------- */
+function notify(title, body) {
+  if (!store.get('notify', false) || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try { new Notification(title, { body, tag: title }); } catch (_) {}
+}
+function beep() {
+  if (!store.get('sound', true)) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.value = .15; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .4);
+    o.onended = () => ctx.close();
+  } catch (_) {}
+}
+function alerts() {
+  const cur = { ban: !!bot.ban, cap: bot.is_captcha_pending ? bot.captcha_id : 0, down: bot.status === 'reconnecting' };
+  if (prev.ban === false && cur.ban) notify('Bot ban oldi', bot.ban.reason || '');
+  if (prev.ban && !cur.ban) notify('Ban tugadi', 'Bot serverga qaytyapti');
+  if (cur.cap && prev.cap !== cur.cap) { notify('Captcha keldi', '30 soniya ichida kodni yoz'); beep(); }
+  if (prev.down === false && cur.down) notify('Bot serverdan uzildi', "O'zi qayta ulanadi");
+  prev = cur;
+}
 
-                return '<div class="chat-msg-row">' +
-                    '<span class="chat-msg-time">' + l.time + '</span>' +
-                    '<span class="chat-msg-author ' + authorCls + '">' + escapeHtml(author) + ':</span>' +
-                    '<span class="' + textCls + '">' + escapeHtml(text) + '</span>' +
-                    '</div>';
-            }).join('');
+/* ---------- Loglar va chat ---------- */
+let logs = [], lastId = 0, boot = null, logsBusy = false;
+async function pollLogs() {
+  if (logsBusy || !$('login').hidden) return;
+  logsBusy = true;
+  try {
+    const r = await api('/api/logs?after=' + lastId);
+    if (boot !== null && r.boot !== boot) { boot = r.boot; logs = []; lastId = 0; renderFeeds(true); return; }
+    boot = r.boot;
+    if (r.logs.length) {
+      const fresh = r.logs.map(parse);
+      if (lastId) fresh.filter(l => /^CHATGAMES • You received/.test(l.text)).forEach(l => notify('Bot yutdi', l.text.replace(/^.*received /, '')));
+      lastId = r.logs[r.logs.length - 1].id;
+      logs = logs.concat(fresh).slice(-1500);
+      renderFeeds();
+    }
+  } catch (_) {} finally { logsBusy = false; }
+}
 
-            if (atBottom) {
-                chatBox.scrollTop = chatBox.scrollHeight;
-            }
-        }
+function parse(l) {
+  const o = { t: l.timestamp * 1000, raw: l.message, kind: 'system', text: l.message, error: l.level === 'ERROR' || /KICK|BAN:|xato|⚠️|⛔/i.test(l.message) };
+  let m = /^\[Mineflayer:[^\]]+\] \[CHAT_OUT\] ([\s\S]*)/.exec(l.message);
+  if (m) return Object.assign(o, { kind: 'out', text: m[1] });
+  m = /^\[Mineflayer:[^\]]+\] \[(?:CHAT|WHISPER)\] ([\s\S]*)/.exec(l.message);
+  if (!m) { o.text = l.message.replace(/^\[Mineflayer:[^\]]+\] /, ''); return o; }
+  o.kind = 'server'; o.text = m[1]; o.error = false;
+  m = /^(?:([A-Z]{2,10}\+{0,2})\s+)?(\.?\w{2,16}):\s+([\s\S]*)$/.exec(m[1]) || /^\[(MSG)\]\s*(\.?\w{2,16})\s*»[^:]*:\s*([\s\S]*)$/.exec(m[1]);
+  if (m) Object.assign(o, { kind: 'player', rank: m[1], who: m[2], text: m[3] });
+  return o;
+}
+const NOISE = /ᴊᴏɪɴᴇᴅ|ʟᴇꜰᴛ|joined the game|^☠|^⚑|^\s*$|coinflip|rtpqueue|looking for a fight|^➤/i;
+const isOwner = n => bot && S.settings && S.settings.owners.includes(n.toLowerCase());
+function mine(l) {
+  const me = bot ? bot.username.toLowerCase() : 'gotto';
+  return l.kind === 'out' || (l.who && (l.who.toLowerCase() === me || isOwner(l.who))) || l.raw.toLowerCase().replace(/^\[mineflayer:[^\]]+\]/, '').includes(me) || /^(TPA|AFK|HOMES|BAL|CHATGAMES|COMBAT|PAY) •/.test(l.text);
+}
+const PEOPLE = l => l.kind === 'player' || l.kind === 'out' || (l.kind === 'server' && !NOISE.test(l.text) && mine(l));
 
-        function fetchLogs() {
-            fetch('/api/logs')
-                .then(r => r.json())
-                .then(data => {
-                    allLogs = data.logs || [];
-                    document.getElementById("footer-uptime").innerText = 'Server ish vaqti: ' + data.uptime + 's | Holat: ' + data.status;
-                    renderLogs();
-                    renderInGameChat();
+function chatLine(l) {
+  const n = el('div', { class: 'line' + (l.kind === 'out' ? ' out' : '') }, el('time', {}, clock(l.t)));
+  if (l.kind === 'player') n.append(el('button', { class: 'who' + (bot && l.who === bot.username ? ' me' : isOwner(l.who) ? ' owner' : ''), title: (l.rank ? l.rank + ', ' : '') + 'shaxsiy xabar yozish', 'data-who': l.who }, l.who), ' ' + l.text);
+  else n.append((l.kind === 'out' ? '› ' : '') + l.text);
+  return n;
+}
+function fill(box, list, make, force) {
+  const bottom = force || box.scrollHeight - box.scrollTop - box.clientHeight < 50, top = box.scrollTop;
+  box.replaceChildren(...(list.length ? list.map(make) : [el('p', { class: 'empty' }, "Hozircha hech narsa yo'q.")]));
+  box.scrollTop = bottom ? box.scrollHeight : top;
+}
+const visibleLogs = () => {
+  const f = $('logFilter').value, q = $('logSearch').value.trim().toLowerCase();
+  return logs.filter(l => (f === 'all' || (f === 'error' ? l.error : l.kind === 'system' || l.kind === 'out')) && (!q || l.raw.toLowerCase().includes(q)));
+};
+function renderFeeds(force) {
+  if (page === 'home') fill($('homeChat'), logs.filter(PEOPLE).slice(-120), chatLine, force);
+  if (page === 'chat') {
+    const f = $('chatFilter').value;
+    fill($('chatFeed'), logs.filter(l => f === 'people' ? PEOPLE(l) : f === 'mine' ? l.kind !== 'system' && mine(l) : l.kind !== 'system').slice(-400), chatLine, force);
+  }
+  if (page === 'logs') fill($('logFeed'), visibleLogs().slice(-600), l => el('div', { class: 'line' + (l.error ? ' bad' : '') }, el('time', {}, clock(l.t)), l.raw.replace(/^\[Mineflayer:[^\]]+\] /, '')), force);
+}
+$('chatFilter').addEventListener('change', () => renderFeeds(true));
+$('logFilter').addEventListener('change', () => renderFeeds(true));
+$('logSearch').addEventListener('input', () => renderFeeds(true));
+document.addEventListener('click', e => {
+  const who = e.target.closest('[data-who]');
+  if (!who) return;
+  if (page !== 'chat') go('home');
+  const i = document.querySelector('[data-page=' + page + '] .sendForm input');
+  i.value = '/msg ' + who.dataset.who + ' '; i.focus();
+});
+const sent = []; let sentAt = 0;
+document.querySelectorAll('.sendForm').forEach(f => {
+  const i = f.querySelector('input');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const t = i.value.trim();
+    if (!t) return;
+    if (await command(t)) { sent.push(t); sentAt = sent.length; if (i.value.trim() === t) i.value = ''; }
+  });
+  i.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    sentAt = Math.max(0, Math.min(sent.length, sentAt + (e.key === 'ArrowUp' ? -1 : 1)));
+    i.value = sent[sentAt] || '';
+  });
+});
+function save(name, text) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const logText = list => list.map(l => '[' + date(l.t) + '] ' + l.raw).join('\n');
+$('logSave').addEventListener('click', () => save('gotto-loglari.txt', logText(visibleLogs())));
+$('logCopy').addEventListener('click', () => navigator.clipboard.writeText(logText(visibleLogs())).then(() => toast('Nusxa olindi'), () => toast("Nusxa olib bo'lmadi, «Yuklab olish» ni bos", true)));
 
-                    if (data.data) {
-                        const d = data.data;
+/* ---------- Boshqaruv ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act],[data-cmd],[data-timer]');
+  if (!b) return;
+  if (b.dataset.ask && !confirm(b.dataset.ask)) return;
+  if (b.dataset.act) act(b.dataset.act);
+  else if (b.dataset.cmd) command(b.dataset.cmd);
+  else act('/api/bot/afk_timer', { delay: b.dataset.timer });
+});
+$('homeForm').addEventListener('submit', e => { e.preventDefault(); const n = $('homeName').value.trim() || '1'; store.set('home', n); command('/home ' + n); });
+$('homeName').value = store.get('home', '1');
+$('tpName').value = store.get('tp', 'Fingoxenpro');
+$('tpForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('tpName').value.trim();
+  if (!/^\.?\w{2,16}$/.test(n)) { toast("Nikni to'g'ri yoz", true); return; }
+  store.set('tp', n); command('/' + ((e.submitter && e.submitter.value) || 'tpa') + ' ' + n);
+});
+$('timerForm').addEventListener('submit', async e => { e.preventDefault(); if (await act('/api/bot/afk_timer', { delay: $('timerInput').value.trim() })) $('timerInput').value = ''; });
+$('timerCancel').addEventListener('click', () => act('/api/bot/afk_timer', { cancel: true }));
 
-                        // 1. Shards Widget
-                        if (d.shards) {
-                            const synced = d.shards.synced;
-                            const formatted = synced ? d.shards.formatted_total : '—';
-                            const exact = synced ? Number(d.shards.total || 0).toLocaleString() : 'kutilmoqda';
-                            const session = Number(d.shards.session || 0).toLocaleString();
+let quickEdit = false;
+const quicks = () => store.get('quick', ['/server economy', '/shards', '/vote', '/kit', '/ah', '/clan']);
+function renderQuick() {
+  $('quick').replaceChildren(...quicks().map(c => el('button', { class: 'btn small' + (quickEdit ? ' stop' : ''), on: { click: () => {
+    if (!quickEdit) return command(c);
+    store.set('quick', quicks().filter(x => x !== c)); renderQuick();
+  } } }, (quickEdit ? '✕ ' : '') + c)));
+}
+$('quickForm').addEventListener('submit', e => { e.preventDefault(); const v = $('quickInput').value.trim(); if (v && !quicks().includes(v)) store.set('quick', [...quicks(), v]); $('quickInput').value = ''; renderQuick(); });
+$('quickEdit').addEventListener('click', () => { quickEdit = !quickEdit; $('quickEdit').textContent = quickEdit ? 'Tayyor' : "O'chirish"; $('quickEdit').setAttribute('aria-pressed', quickEdit); renderQuick(); });
+renderQuick();
 
-                            document.getElementById("dash-shards-total").innerText = formatted;
-                            document.getElementById("dash-shards-exact").innerText = exact;
-                            document.getElementById("dash-shards-session").innerText = session;
-                            document.getElementById("header-shards").innerText = formatted;
-                        }
+/* ---------- Sumka ---------- */
+/* ---------- Narsalar rasmi: o'zimiz chizgan SVG shakl + material rangi ---------- */
+const Icons = (() => {
+  // Ranglar: nomning birinchi mos kelgan bo'lagi
+  const COLORS = [
+    ['light_blue', '#6cb6e0'], ['light_gray', '#a3a39c'], ['netherite|ancient_debris', '#5b5154'], ['diamond', '#5fdcd4'], ['emerald|lime|slime|turtle|cactus', '#4fc65a'], ['golden|gold|glowstone|honey|totem|blaze|bell|yellow|sunflower|wheat|hay|dandelion|bamboo|sponge|raw_gold', '#f0c23e'],
+    ['redstone|_red_|^red_|tnt|apple|beetroot|sweet_berries|crimson|nether_wart|poppy|lava|nether_brick|rose', '#c8393a'], ['weathered|oxidized|warped|prismarine|cyan', '#3f9c93'], ['exposed|copper|terracotta|^brick|granite|carrot|orange|pumpkin|acacia|campfire', '#d07a45'],
+    ['lapis|blue|water|sapphire', '#3f62c9'], ['amethyst|purple|chorus|purpur|shulker|ender_eye|echo|dragon_breath', '#9a63cc'], ['magenta', '#c25ac0'], ['pink|cherry|porkchop|brain|axolotl|peony', '#eb9cb8'], ['ender_pearl|ender_chest|sculk|warden', '#1f7a74'],
+    ['green|leaves|grass|vine|kelp|moss|lily|fern|creeper|melon|sapling|azalea|zombie|lichen|sugar_cane|bush', '#5c9440'], ['obsidian|black|coal|blackstone|basalt|wither|ink|dragon_egg|bedrock', '#3e3947'], ['deepslate|gray|tuff|gravel|flint', '#6f7278'],
+    ['iron|chain|quartz|calcite|diorite|bone|skeleton|white|snow|sugar|paper|egg|milk|string|feather|wool|map|pale|birch|nautilus|ghast|shears|bucket|end_crystal|light|glass|ice|pearl', '#dcdcd6'], ['sand|end_stone|^bread|potato|biscuit|cookie', '#dcc88c'],
+    ['spruce|dark_oak|chocolate|brown|cocoa|mud|soul|podzol|rooted|coffee', '#6d4a31'], ['oak|jungle|wood|stick|chest|barrel|crafting|bookshelf|ladder|mangrove|leather|rabbit|saddle|dirt|mycelium|farmland|lectern|composter|loom|beef|steak|mutton|chicken|^bow|bowl|book|fishing', '#a9794a'],
+    ['netherrack|magma|beacon', '#8d3a37'], ['stone|cobble|andesite|smooth|furnace|smoker|anvil|hopper|observer|dispenser|dropper|piston|minecart|rail|cauldron|grindstone|stonecutter', '#8f9296'], ['experience', '#b6e04a'], ['fire', '#e2683c']
+  ].map(([re, c]) => [new RegExp(re), c]);
+  const DYES = { white: '#ecece6', orange: '#e8812e', magenta: '#c25ac0', light_blue: '#6cb6e0', yellow: '#f0c93e', lime: '#7fc93a', pink: '#eb9cb8', gray: '#595d63', light_gray: '#a3a39c', cyan: '#2f9797', purple: '#8a4fbf', blue: '#3f56c0', brown: '#7a5233', green: '#5a7a2c', red: '#b9352f', black: '#33323a' };
+  const DYED = new RegExp('^(' + Object.keys(DYES).sort((a, b) => b.length - a.length).join('|') + ')_(?:wool|carpet|bed|banner|dye|candle|concrete|terracotta|glazed|stained|shulker)');
+  const EXACT = { mace: '#8b93a3', heavy_core: '#6f7788', trident: '#4fa9a0', shield: '#a9794a', elytra: '#9a94ad', crossbow: '#a9794a', arrow: '#dcdcd6', armor_stand: '#a9794a', lead: '#b98d5a', name_tag: '#c9a46a', nether_star: '#e8e6d0', candle: '#e6cfa0', cobweb: '#dcdcd6', tripwire_hook: '#a9adb3', brewing_stand: '#c9a24a', decorated_pot: '#b5654a', flower_pot: '#b5654a', goat_horn: '#a08c72', wolf_armor: '#b5805f', spider_eye: '#b04060', ender_eye: '#2f8f74', ender_pearl: '#1f8a7c', cornflower: '#4f74d0', spawner: '#4d6377', trial_spawner: '#4d6377', bundle: '#b57a4a', firework_star: '#8f9296', breeze_rod: '#8fa8dc', wind_charge: '#a9c0ea', experience_bottle: '#b6e04a', potion: '#e06aa8', splash_potion: '#e06aa8', lingering_potion: '#e06aa8', totem_of_undying: '#f0c23e', tnt: '#c8393a', glass_bottle: '#c9dde4', clock: '#f0c23e', compass: '#8f9296', recovery_compass: '#2f8f9a', spyglass: '#d07a45', armadillo_scute: '#b5805f', phantom_membrane: '#cfc6b4', string: '#ecece6', bell: '#f0c23e', music_disc_13: '#f0c23e' };
+  const color = id => {
+    const dyed = DYED.exec(id);
+    if (EXACT[id]) return EXACT[id];
+    if (dyed) return DYES[dyed[1]];
+    const m = COLORS.find(([re]) => re.test(id)); return m ? m[1] : '#a58fc0';
+  };
 
-                        // 2. Bots & Subserver Status
-                        const botsList = d.bots || (d.bot ? [d.bot] : []);
-                        if (botsList.length > 0) {
-                            const primary = botsList[0];
+  function mix(hex, to, k) {
+    const n = parseInt(hex.slice(1), 16);
+    return '#' + [16, 8, 0].map(s => Math.round(((n >> s) & 255) * (1 - k) + to * k).toString(16).padStart(2, '0')).join('');
+  }
 
-                            // Ping
-                            const pingVal = (primary.ping != null) ? primary.ping : '--';
-                            document.getElementById("header-ping").innerText = pingVal + ' ms';
-                            const dashPing = document.getElementById("dash-ping-badge");
-                            if (dashPing) dashPing.innerText = 'Ping: ' + pingVal + ' ms';
+  const wood = '#8a5f38';
+  const P = (d, f, x) => `<path d="${d}" fill="${f}" ${x || ''}/>`;
+  const R = (x, y, w, h, f, e) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${e || ''}/>`;
+  const C = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+  const L = (d, s, w) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const handle = L('M7 25L19 13', wood, 3.4);
+  const cube = c => P('M16 3L28 9.5L16 16L4 9.5Z', c.l) + P('M4 9.5L16 16V29L4 22.5Z', c.m) + P('M28 9.5L16 16V29L28 22.5Z', c.d);
 
-                            // Subserver Badge & Queue Progress
-                            const subBadge = document.getElementById("dash-subserver-badge");
-                            const queueBox = document.getElementById("queue-box");
-                            const queueTimerVal = document.getElementById("queue-timer-val");
-                            const queueProgressBar = document.getElementById("queue-progress-bar");
+  // c.m asosiy, c.l yorug', c.d to'q
+  const DRAW = {
+    sword: c => P('M26 4L27 9L14 22L10 18L23 5Z', c.m) + P('M26 4L23 5L10 18L12 20Z', c.l) + L('M7.5 17.5L14.5 24.5', c.d, 3.2) + L('M10 22L6 26', wood, 3.4),
+    pickaxe: c => handle + L('M9 7C17 5 27 14 25 23', c.d, 5) + L('M9 7C17 5 27 14 25 23', c.m, 3),
+    axe: c => handle + P('M14 5L21 4L27 11L26 18L19 17L13 11Z', c.m) + P('M14 5L21 4L23 6L15 13L13 11Z', c.l),
+    shovel: c => L('M6 26L18 14', wood, 3.4) + P('M17 11L22 5H27V10L21 15L17 15Z', c.m) + P('M17 11L22 5H27L17 15Z', c.l),
+    hoe: c => handle + L('M11 7L22 6L25 11', c.d, 5) + L('M11 7L22 6L25 11', c.m, 3),
+    helmet: c => P('M6 23V13C6 7 11 5 16 5S26 7 26 13V23H20V16H12V23Z', c.m) + P('M8 13C8 9 11 7 16 7V9C12 9 10 11 10 14H8Z', c.l),
+    chestplate: c => P('M4 8L11 5C12 9 20 9 21 5L28 8L26 15L23 14V27H9V14L6 15Z', c.m) + P('M16 9V27H9V14L6 15L4 8L11 5C12 8 14 9 16 9Z', c.l, 'opacity=".55"'),
+    leggings: c => P('M8 4H24L25 28H18L16 13L14 28H7Z', c.m) + P('M8 4H24V8H8Z', c.d),
+    boots: c => P('M6 7H13V25H4V19L6 18Z', c.m) + P('M19 7H26V18L28 19V25H19Z', c.m) + P('M4 23H13V26H4ZM19 23H28V26H19Z', c.d),
+    bow: c => L('M8 4C22 5 27 10 28 24', c.m, 3.6) + L('M8 4L28 24', '#e8e8e2', 1.2),
+    crossbow: c => L('M5 14C8 6 14 4 22 5L27 10C28 18 26 24 18 27', c.m, 3) + L('M6 26L24 8', wood, 4) + L('M5 14L18 27', '#e8e8e2', 1.2),
+    trident: c => L('M5 27L21 11', c.d, 3) + L('M14 8L24 18M14 8L20 3M24 18L29 12M19 13L28 4', c.m, 2.8),
+    mace: c => L('M6 26L16 16', wood, 3.4) + P('M14 9L20 4L28 12L23 18Z', c.m) + P('M14 9L20 4L22 6L16 12Z', c.l),
+    shield: c => P('M6 5H26V17C26 23 21 27 16 29C11 27 6 23 6 17Z', c.d) + P('M9 8H23V17C23 21 20 24 16 26C12 24 9 21 9 17Z', c.m) + R(14, 13, 4, 7, c.l),
+    wings: c => P('M15 6C8 4 4 10 4 26C8 22 13 23 15 18Z', c.m) + P('M17 6C24 4 28 10 28 26C24 22 19 23 17 18Z', c.d),
+    totem: c => L('M7 3L16 14L25 3', '#b98d5a', 2.2) + C(16, 20, 9, c.d) + C(16, 20, 7, c.m) + P('M16 14.5L20 20L16 25.5L12 20Z', '#3fae62') + P('M16 14.5L20 20H12Z', '#7bdb95'),
+    fruit: c => C(12, 19, 8.5, c.m) + C(20, 19, 8.5, c.m) + C(11, 16, 2.6, c.l) + L('M16 11C16 8 17 6 19 4', wood, 2.4) + P('M18 8C20 4 25 4 27 6C25 10 21 10 18 8Z', '#5fae42'),
+    meat: c => P('M5 17C4 9 13 4 21 6C28 8 29 17 24 22C18 28 7 27 5 17Z', c.d) + P('M8 16C7 11 14 7 20 9C25 11 25 17 22 20C17 24 9 23 8 16Z', c.m) + C(18, 14, 2.6, '#f3ead8'),
+    leg: c => L('M7 26L13 20', '#f3ead8', 4) + C(5.5, 24.5, 2.4, '#f3ead8') + C(8, 27, 2.4, '#f3ead8') + P('M11 17C10 8 18 3 24 5C30 9 27 20 18 22Z', c.m) + P('M14 14C14 9 19 6 23 7C19 8 17 11 16 16Z', c.l),
+    bread: c => P('M4 20C4 12 14 5 22 5C28 5 29 11 25 16C20 23 12 27 8 26C5 25 4 23 4 20Z', c.m) + L('M11 13L15 18M16 9L20 14M8 18L11 22', c.d, 2),
+    fish: c => P('M3 16C8 7 18 7 23 15L29 9V23L23 17C18 25 8 25 3 16Z', c.m) + P('M3 16C8 22 18 22 23 16C18 25 8 25 3 16Z', c.d) + C(8.5, 14.5, 1.5, '#1b1c20'),
+    root: c => P('M12 9H21L17 29H15Z', c.m) + P('M12 9H16V29H15Z', c.l) + L('M16 9V3M16 9L10 4M16 9L22 4', '#5fae42', 2.6),
+    bowl: c => P('M3 14H29C29 22 24 27 16 27S3 22 3 14Z', wood) + P('M5 14C5 10 27 10 27 14C27 17 5 17 5 14Z', c.m),
+    cake: c => P('M4 13C4 8 28 8 28 13V24C28 28 4 28 4 24Z', '#b9774a') + P('M4 13C4 8 28 8 28 13V16C24 19 21 15 17 18C13 20 9 15 4 17Z', '#f5f0ea') + C(12, 12, 1.7, '#c8393a') + C(20, 12, 1.7, '#c8393a'),
+    cookie: c => C(16, 16, 11.5, '#c98a4e') + C(12, 12, 2, '#5b3a22') + C(20, 14, 2, '#5b3a22') + C(14, 21, 2, '#5b3a22') + C(21, 21, 1.6, '#5b3a22'),
+    bottle: c => R(13, 3, 6, 4, wood) + P('M13 7H19V12C24 14 26 17 26 21C26 26 22 29 16 29S6 26 6 21C6 17 8 14 13 12Z', '#d6e6ea', 'opacity=".5"') + P('M8 19H24C25 25 21 27 16 27S7 25 8 19Z', c.m) + C(12, 22, 1.5, c.l),
+    bucket: c => P('M5 9H27L24 28H8Z', '#a9adb3') + P('M16 9H27L24 28H16Z', '#858a92') + `<ellipse cx="16" cy="9" rx="11" ry="4" fill="${c.fluid || '#5c6068'}"/>` + L('M5 9C7 0 25 0 27 9', '#c9ccd1', 1.8),
+    ingot: c => P('M9 11H23L28 23H4Z', c.m) + P('M9 11H23L24 14H8Z', c.l) + P('M5 20H27L28 23V26H4V23Z', c.d),
+    nugget: c => P('M10 14L17 10L23 14L22 21L14 23L9 19Z', c.m) + P('M10 14L17 10L18 15L12 18Z', c.l),
+    gem: c => P('M9 5H23L29 13L16 28L3 13Z', c.m) + P('M9 5H23L20 13H12Z', c.l) + P('M20 13H29L16 28Z', c.d),
+    lump: c => P('M6 19L10 9L19 6L27 13L25 23L15 27Z', c.m) + P('M10 9L19 6L20 13L12 16Z', c.l) + P('M25 23L15 27L18 18L27 13Z', c.d),
+    dust: c => P('M3 25C7 20 10 13 16 12S25 20 29 25C24 28 8 28 3 25Z', c.m) + P('M10 19C12 15 14 13 17 13C16 16 14 18 10 19Z', c.l) + C(8, 13, 1.5, c.m) + C(23, 11, 1.5, c.m) + C(16, 7, 1.5, c.l),
+    rod: c => L('M7 25L25 7', c.d, 5) + L('M7 25L25 7', c.m, 2.8),
+    ball: c => C(16, 16, 11.5, c.d) + C(15, 15, 10, c.m) + C(11.5, 11.5, 3.3, c.l),
+    eye: c => C(16, 16, 11.5, c.m) + P('M6 16C10 9 22 9 26 16C22 23 10 23 6 16Z', '#d9e88f') + `<ellipse cx="16" cy="16" rx="2.4" ry="5.5" fill="#1b1c20"/>`,
+    egg: c => P('M16 3C22 3 27 13 27 19C27 25 22 29 16 29S5 25 5 19C5 13 10 3 16 3Z', c.m) + C(12, 13, 2, c.d) + C(20, 17, 2.6, c.d) + C(13, 22, 2.2, c.d) + C(17, 9, 1.4, c.l),
+    book: c => P('M6 5H24V27H8C6 27 5 26 5 24V6Z', c.d) + R(8, 23, 16, 3, '#f0ebdc') + P('M8 5H26V22H8Z', c.m) + R(12, 9, 10, 5, c.l),
+    paper: c => P('M7 4H21L26 9V28H7Z', '#eeeade') + P('M21 4L26 9H21Z', '#bdb8a8') + L('M11 13H22M11 17H22M11 21H18', c.m, 1.8),
+    map: c => P('M4 6L12 4L20 7L28 5V26L20 28L12 25L4 27Z', '#e3d3a4') + P('M12 4L20 7V28L12 25Z', '#cdb981') + L('M7 20C10 14 14 20 17 15S23 13 25 10', '#c8393a', 1.8),
+    arrow: c => L('M7 25L23 9', wood, 2.4) + P('M21 5L28 4L27 11Z', c.m) + P('M4 24L8 20L10 22V26L6 28Z', '#eeeeea'),
+    block: cube,
+    ore: c => cube({ m: '#7d8085', l: '#9a9da2', d: '#5f6267' }) + [[8, 15], [12, 22], [7, 20]].map(p => R(p[0], p[1], 2.8, 3, c.m)).join('') + [[21, 16], [24, 20], [19, 23]].map(p => R(p[0], p[1], 2.8, 3, c.d)).join('') + R(13, 7, 3, 2.4, c.l) + R(18, 9.5, 3, 2.4, c.l),
+    log: c => cube(c) + P('M16 5.5L23.4 9.5L16 13.5L8.6 9.5Z', '#d6b27a') + P('M16 7.7L19.4 9.5L16 11.3L12.6 9.5Z', '#b08a53') + L('M8 13V22M12 15.5V25M20 15.5V25M24 13V22', c.d, 1.2),
+    planks: c => cube(c) + L('M4 14L16 20.5L28 14M4 18.5L16 25L28 18.5', c.d, 1.3),
+    bricks: c => cube(c) + L('M4 14L16 20.5L28 14M4 18.5L16 25L28 18.5M10 12.8V17.2M7 15.8V20M13 19V23.3M22 12.8V17.2M25 15.8V20M19 19V23.3', c.l, 1),
+    slab: c => P('M16 10L28 16.5L16 23L4 16.5Z', c.l) + P('M4 16.5L16 23V29L4 22.5Z', c.m) + P('M28 16.5L16 23V29L28 22.5Z', c.d),
+    stairs: c => P('M4 27V17H12V11H20V5H28V27Z', c.m) + P('M4 17H12V19H4ZM12 11H20V13H12ZM20 5H28V7H20Z', c.l) + P('M4 25H28V27H4Z', c.d),
+    glass: c => R(5, 4, 22, 24, c.m, 'opacity=".45"') + `<rect x="5" y="4" width="22" height="24" fill="none" stroke="${c.l}" stroke-width="2.4"/>` + L('M10 14L16 8M10 20L20 10', '#fff', 1.8),
+    wall: c => R(3, 13, 26, 15, c.m) + R(12, 5, 8, 23, c.l) + R(3, 25, 26, 3, c.d),
+    fence: c => R(6, 4, 5, 24, c.m) + R(21, 4, 5, 24, c.m) + R(3, 9, 26, 4, c.d) + R(3, 19, 26, 4, c.d),
+    door: c => R(8, 2, 16, 28, c.m) + R(11, 5, 4.4, 8, c.d) + R(16.6, 5, 4.4, 8, c.d) + R(11, 16, 10, 11, c.d) + C(21.4, 15, 1.2, '#f0c23e'),
+    trapdoor: c => R(4, 4, 24, 24, c.m) + [[8, 8], [18, 8], [8, 18], [18, 18]].map(p => R(p[0], p[1], 6, 6, c.d)).join(''),
+    plate: c => P('M4 20L10 14H22L28 20V23H4Z', c.m) + P('M4 20H28V23H4Z', c.d),
+    button: c => R(9, 12, 14, 9, c.m) + R(9, 12, 14, 3, c.l) + R(9, 18, 14, 3, c.d),
+    plant: c => L('M16 29V13', '#3f7a35', 2.6) + P('M16 21C10 21 7 17 6 12C12 12 16 15 16 21ZM16 17C16 10 20 6 26 5C26 12 22 16 16 17Z', c.m),
+    flower: c => L('M16 29V15', '#3f7a35', 2.6) + P('M16 25C12 25 9 23 8 19C12 19 15 21 16 25Z', '#5fae42') + [[16, 5.5], [22, 10], [19.6, 16], [12.4, 16], [10, 10]].map(p => C(p[0], p[1], 4, c.m)).join('') + C(16, 11.2, 3.2, '#f6df7a'),
+    mushroom: c => R(12.5, 15, 7, 13, '#e6dccb') + P('M4 17C4 8 10 4 16 4S28 8 28 17Z', c.m) + C(11, 11, 2, c.l) + C(20, 9, 2.4, c.l),
+    seeds: c => [[9, 10], [18, 7], [23, 15], [13, 17], [8, 23], [20, 24]].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="2.3" ry="3.4" fill="${c.m}" transform="rotate(30 ${p[0]} ${p[1]})"/>`).join(''),
+    leafy: c => cube(c) + [[8, 14], [12, 20], [7, 20], [21, 15], [24, 19], [19, 23], [14, 7], [19, 10]].map(p => C(p[0], p[1], 1.6, c.l)).join(''),
+    coral: c => L('M16 29V15M16 22L8 15V8M16 19L24 13V6M16 15L13 5M24 13L28 10M8 15L4 12', c.m, 3.2),
+    chest: c => R(3, 7, 26, 20, c.d) + R(5, 9, 22, 6, c.l) + R(5, 16.5, 22, 8.5, c.m) + R(13.5, 13, 5, 6.5, '#e3e3dd'),
+    shulker: c => P('M4 6H28V16H22V19H10V16H4Z', c.l) + P('M4 18H8V21H24V18H28V28H4Z', c.d) + R(8, 9, 16, 4, c.m),
+    machine: c => R(4, 4, 24, 24, c.m) + R(4, 4, 24, 5, c.l) + R(9, 13, 14, 11, '#26272c') + R(11, 19, 10, 5, c.accent || '#e2843c'),
+    cage: c => R(4, 4, 24, 24, '#232a33') + C(16, 17, 4.5, '#e2683c') + C(16, 18, 2.4, '#f6df7a') + L('M4.5 4.5H27.5V27.5H4.5ZM12 4V28M20 4V28M4 12H28M4 20H28', '#4d6377', 1.8),
+    torch: c => R(13.8, 13, 4.4, 16, wood) + R(12, 6, 8, 8, c.m) + R(14, 3, 4, 7, '#fff2b0'),
+    lantern: c => L('M16 2V7', '#6f7278', 2) + R(10, 6, 12, 4, '#565a62') + R(8, 10, 16, 15, '#565a62') + R(11, 12, 10, 10, c.m) + R(13.5, 14, 5, 6, '#fff2b0'),
+    campfire: c => P('M16 4C22 10 24 14 21 20H11C8 15 13 12 16 4Z', c.m) + P('M16 12C19 15 19 18 18 20H14C13 17 15 15 16 12Z', '#fff2b0') + L('M5 26L27 21M5 21L27 26', wood, 3.6),
+    bed: c => P('M3 12H29V22H3Z', c.m) + R(3, 12, 8, 7, '#efefe9') + R(3, 20, 26, 3, c.d) + R(4, 23, 3, 5, wood) + R(25, 23, 3, 5, wood),
+    boat: c => P('M2 14H30L25 25H7Z', c.m) + P('M2 14H30L29 17H3Z', c.l) + L('M10 6L21 22', c.d, 2.4),
+    cart: c => P('M3 10H29L26 23H6Z', c.m) + P('M3 10H29V13H4Z', c.l) + C(10, 25, 3, '#4b4e55') + C(22, 25, 3, '#4b4e55') + (c.load ? R(9, 4, 14, 7, c.load) : ''),
+    rail: c => [5, 12, 19, 26].map(y => R(5, y - 1.5, 22, 3, wood)).join('') + R(8, 2, 3, 28, c.m) + R(21, 2, 3, 28, c.m),
+    sign: c => R(14, 18, 4, 12, c.d) + R(3, 4, 26, 15, c.m) + L('M8 9H24M8 14H19', c.d, 2),
+    hangsign: c => L('M9 3V11M23 3V11', '#8f9296', 2) + R(3, 11, 26, 16, c.m) + L('M8 16H24M8 21H19', c.d, 2),
+    banner: c => R(8, 3, 16, 3, wood) + P('M9 6H23V28L16 23L9 28Z', c.m) + P('M16 6H23V28L16 23Z', c.d),
+    disc: c => C(16, 16, 12.5, '#2a2b31') + C(16, 16, 9, '#3d3f47') + C(16, 16, 5, c.m) + C(16, 16, 1.4, '#17181c'),
+    key: c => C(10, 10, 6.5, c.m) + C(10, 10, 2.8, '#1b1c20') + L('M14.5 14.5L27 27M22 22L26 18M26 26L29 23', c.m, 3),
+    string: c => L('M6 7C14 3 26 8 18 13S4 17 12 21S24 21 26 27', c.m, 2.2),
+    bone: c => L('M10 22L22 10', c.m, 4.6) + [[8, 20.5], [11.5, 24], [20.5, 8], [24, 11.5]].map(p => C(p[0], p[1], 3.4, c.m)).join(''),
+    feather: c => P('M27 4C28 14 22 22 11 24L8 21C9 11 17 4 27 4Z', c.m) + L('M5 27L22 10', c.d, 1.8),
+    hide: c => P('M6 6L12 8H20L26 6L25 13L28 18L24 20L25 27L18 24H14L7 27L8 20L4 18L7 13Z', c.m) + L('M16 11V21', c.d, 1.6),
+    shell: c => C(16, 16, 12, c.m) + L('M16 16C16 12 21 12 21 17C21 23 10 23 10 15C10 8 23 7 25 14', c.d, 2),
+    star: c => P('M16 2L19.6 11.4L30 12L22 18.4L24.6 28.5L16 23L7.4 28.5L10 18.4L2 12L12.4 11.4Z', c.m) + P('M16 2L16 23L7.4 28.5L10 18.4L2 12L12.4 11.4Z', c.l, 'opacity=".6"'),
+    rocket: c => P('M12 11L16 3L20 11Z', '#dcdcd6') + R(12, 11, 8, 12, c.m) + R(12, 15, 8, 3, '#efefe9') + L('M16 23V30', wood, 2),
+    skull: c => P('M5 6H27V21H23V27H9V21H5Z', c.m) + R(9, 13, 5, 5, '#26272c') + R(18, 13, 5, 5, '#26272c') + R(14.5, 19, 3, 3, c.d),
+    candle: c => R(11, 12, 10, 17, c.m) + R(11, 12, 4, 17, c.l) + P('M16 2C19 6 19 9 16 11C13 9 13 6 16 2Z', '#f6c34a'),
+    dial: c => C(16, 16, 12.5, c.d) + C(16, 16, 9.5, '#efece0') + L('M16 16L20 9', '#c8393a', 2.4) + L('M16 16L12 21', '#4b4e55', 2.4),
+    tag: c => P('M4 16L12 7H28V25H12Z', c.m) + C(12, 16, 2.4, '#26272c') + L('M17 13H24M17 18H24', c.d, 1.8),
+    template: c => P('M6 3H26V29H6Z', c.d) + P('M9 6H23V26H9Z', c.m) + P('M16 9L21 16L16 23L11 16Z', c.l),
+    sherd: c => P('M5 9L14 4L27 8L25 18L28 24L17 28L9 24L4 18Z', c.m) + C(16, 15, 4, c.d),
+    crystal: c => R(10, 25, 12, 4, '#8f9296') + P('M16 2L25 13L16 24L7 13Z', '#c88be0') + P('M16 7L21 13L16 19L11 13Z', '#f3dcfb'),
+    anvil: c => P('M3 7H29V13H22L20 20H12L10 13H3Z', c.m) + P('M8 23H24V28H8Z', c.d) + R(12, 18, 8, 6, c.m),
+    hopper: c => P('M3 6H29V14L21 20V27H11V20L3 14Z', c.m) + P('M6 6H26V11H6Z', '#26272c'),
+    ladder: c => R(6, 2, 4, 28, c.m) + R(22, 2, 4, 28, c.m) + [6, 13, 20, 26].map(y => R(8, y, 16, 3, c.d)).join(''),
+    carpet: c => P('M16 14L29 20L16 26L3 20Z', c.m) + P('M3 20L16 26V28L3 22ZM29 20L16 26V28L29 22Z', c.d),
+    shears: c => C(9, 23, 4, '#8a5f38') + C(9, 23, 1.7, '#1b1c20') + C(21, 26, 4, '#8a5f38') + C(21, 26, 1.7, '#1b1c20') + L('M12 20L25 6M19 22L14 4', c.m, 3),
+    lighter: c => L('M7 13C7 6 16 5 17 10V13H11', '#c5c8cd', 3.4) + P('M16 19L23 16L28 21L24 28L17 26Z', '#4b4e55'),
+    fishing: c => L('M5 27L25 5', c.m, 3) + L('M25 5V20C25 25 20 24 20 21', '#e8e8e2', 1.4),
+    saddle: c => P('M4 11C10 5 22 5 28 11L26 21H6Z', c.m) + P('M10 9C14 12 18 12 22 9V14H10Z', c.d) + L('M8 21V27M24 21V27', '#c5c8cd', 2.6),
+    lead: c => L('M8 26C2 18 12 14 16 18S28 18 25 9', c.m, 2.8) + C(24, 7, 3.4, c.d),
+    chain: c => [6, 16, 26].map(y => `<ellipse cx="16" cy="${y}" rx="4.4" ry="5.2" fill="none" stroke="${c.m}" stroke-width="2.6"/>`).join(''),
+    pot: c => P('M10 4H22V8L27 13V23L21 29H11L5 23V13L10 8Z', c.m) + R(10, 4, 12, 3, c.l) + L('M6 16H26', c.d, 2.2),
+    lever: c => R(8, 21, 16, 7, '#8f9296') + L('M16 21L22 6', wood, 3.4),
+    comparator: c => P('M4 18L16 12L28 18L16 25Z', '#a3a6ab') + P('M4 18L16 25V28L4 21ZM28 18L16 25V28L28 21Z', '#74777d') + R(11, 9, 3, 8, '#c8393a') + R(18, 12, 3, 8, '#c8393a'),
+    painting: c => R(3, 6, 26, 20, wood) + R(6, 9, 20, 14, '#8fc3d8') + P('M6 23L13 14L18 20L21 17L26 23Z', '#5c9440'),
+    stand: c => L('M16 6V25M8 11H24M10 26H22', c.m, 3.4) + C(16, 5, 3, c.l),
+    bundle: c => P('M10 11C3 17 4 29 16 29S29 17 22 11Z', c.m) + P('M9 5H23L21 12H11Z', c.d) + L('M10 11.5H22', '#e8e8e2', 2.2)
+  };
 
-                            document.getElementById("dash-bot-status-text").innerText = primary.status || 'noma\'lum';
-                            document.getElementById("dash-target-loc").innerText = primary.target_location || 'afk';
+  // Nom -> shakl. Birinchi mos kelgani olinadi
+  const SHAPES = [
+    ['_spawn_egg$', 'egg'], ['_sword$', 'sword'], ['_pickaxe$', 'pickaxe'], ['_axe$', 'axe'], ['_shovel$', 'shovel'], ['_hoe$', 'hoe'], ['_helmet$', 'helmet'], ['_chestplate$|_horse_armor$|wolf_armor', 'chestplate'], ['_leggings$', 'leggings'], ['_boots$', 'boots'],
+    ['^bow$', 'bow'], ['^crossbow$', 'crossbow'], ['trident', 'trident'], ['^mace$', 'mace'], ['^shield$', 'shield'], ['elytra', 'wings'], ['totem', 'totem'], ['pottery_sherd', 'sherd'], ['smithing_template|banner_pattern', 'template'],
+    ['_stairs$', 'stairs'], ['_slab$', 'slab'], ['_wall$', 'wall'], ['_fence$|_fence_gate$|iron_bars', 'fence'], ['_trapdoor$', 'trapdoor'], ['_door$', 'door'], ['_pressure_plate$|daylight', 'plate'], ['_button$', 'button'], ['hanging_sign$', 'hangsign'], ['_sign$', 'sign'], ['_banner$', 'banner'], ['_bed$', 'bed'], ['_carpet$|carpet|lily_pad|^snow$', 'carpet'], ['candle', 'candle'],
+    ['boat$|raft$', 'boat'], ['minecart', 'cart'], ['rail$', 'rail'], ['shulker_box', 'shulker'], ['chest|barrel', 'chest'], ['spawner|vault', 'cage'], ['shulker_shell|nautilus|scute|heart_of', 'shell'], ['glass|^ice$|slime_block|honey_block', 'glass'], ['_ore$|ancient_debris|gilded', 'ore'], ['_coral$|coral_fan$', 'coral'],
+    ['torch|end_rod|lightning_rod', 'torch'], ['campfire', 'campfire'], ['lantern$', 'lantern'], ['^painting$|item_frame', 'painting'], ['armor_stand', 'stand'], ['anvil', 'anvil'], ['hopper', 'hopper'], ['cauldron', 'bucket'], ['ladder|scaffolding', 'ladder'], ['^chain$', 'chain'], ['flower_pot|decorated_pot', 'pot'], ['^lever$', 'lever'], ['^comparator$|^repeater$', 'comparator'], ['_head$|_skull$', 'skull'], ['end_crystal', 'crystal'], ['bell$', 'fruitless'],
+    ['furnace|smoker|dispenser|dropper|observer|crafter|crafting|loom|lectern|table|beacon|jukebox|note_block|grindstone|stonecutter|brewing|composter|beehive|bee_nest|conduit|respawn_anchor|lodestone|target|piston', 'machine'],
+    ['golden_apple|^apple$|glow_berries|sweet_berries|chorus_fruit|glistering', 'fruit'], ['melon_slice', 'fruit'], ['chicken$|^rabbit$|cooked_rabbit|rabbit_foot', 'leg'], ['beef|porkchop|mutton|rotten_flesh', 'meat'], ['^bread$|baked_potato|^potato$|poisonous', 'bread'], ['^cod$|salmon$|cooked_cod|tropical_fish$|pufferfish$', 'fish'], ['carrot_on|fungus_on|fishing_rod', 'fishing'], ['carrot$|^beetroot$', 'root'], ['stew|soup|^bowl$', 'bowl'], ['cake|pie', 'cake'], ['cookie', 'cookie'],
+    ['potion|bottle|dragon_breath', 'bottle'], ['bucket', 'bucket'], ['_ingot$|^brick$|^nether_brick$|netherite_scrap', 'ingot'], ['_nugget$', 'nugget'], ['^diamond$|^emerald$|amethyst_shard|quartz$|prismarine_crystals|prismarine_shard|echo_shard|lapis_lazuli', 'gem'], ['^coal$|^charcoal$|^raw_\\w+$(?<!block)|flint$|clay_ball|resin_clump|disc_fragment', 'lump'],
+    ['_dye$|^redstone$|gunpowder|glowstone_dust|blaze_powder|sugar$|bone_meal|^ink_sac|glow_ink|cocoa', 'dust'], ['blaze_rod|breeze_rod|^stick$|^bamboo$|sugar_cane|debug_stick', 'rod'], ['ender_eye|spider_eye', 'eye'], ['^egg$|turtle_egg|dragon_egg|sniffer_egg', 'egg'], ['ender_pearl|slime_ball|snowball|fire_charge|wind_charge|magma_cream|popped|ghast_tear|heavy_core|^firework_star$', 'ball'],
+    ['book', 'book'], ['^paper$', 'paper'], ['map$', 'map'], ['arrow$', 'arrow'], ['music_disc', 'disc'], ['tripwire_hook|key$', 'key'], ['^string$|cobweb', 'string'], ['^bone$', 'bone'], ['feather|membrane', 'feather'], ['leather$|rabbit_hide', 'hide'], ['nether_star', 'star'], ['firework_rocket', 'rocket'], ['^clock$|compass|spyglass', 'dial'], ['name_tag', 'tag'], ['shears|^brush$', 'shears'], ['flint_and_steel', 'lighter'], ['saddle', 'saddle'], ['^lead$', 'lead'], ['bundle', 'bundle'], ['goat_horn|honeycomb$', 'sherd'],
+    ['seeds$|torchflower_seeds|nether_wart$|^wheat$|pitcher_pod', 'seeds'], ['mushroom$|fungus$', 'mushroom'], ['tulip|orchid|poppy|dandelion|allium|bluet|daisy|cornflower|lily_of|wither_rose|torchflower|peony|lilac|rose_bush|sunflower|spore_blossom|pink_petals|pitcher_plant|flowering_azalea$|chorus_flower|eyeblossom', 'flower'], ['sapling|propagule|grass$|fern|dead_bush|vine|kelp$|roots$|sprouts|dripleaf|azalea$|lichen|cactus|sea_pickle|cluster|_bud$|dripstone$', 'plant'],
+    ['leaves|moss_block|wart_block', 'leafy'], ['_log$|_wood$|_stem$|_hyphae$|bamboo_block|hay_block', 'log'], ['_planks$|bookshelf|bamboo_mosaic', 'planks'], ['bricks$|tiles$|cobble', 'bricks']
+  ].map(([re, s]) => [new RegExp(re), s]);
+  const FLUID = { water: '#3f76d8', lava: '#e8702a', milk: '#f4f4ef', powder_snow: '#eef6fa', cod: '#3f76d8', salmon: '#3f76d8', tropical: '#3f76d8', puffer: '#3f76d8', axolotl: '#3f76d8', tadpole: '#3f76d8' };
 
-                            if (primary.is_queue_waiting || primary.status === 'in_queue') {
-                                const rem = primary.queue_remaining_seconds != null ? primary.queue_remaining_seconds : 80;
-                                subBadge.className = 'badge-status badge-status-yellow';
-                                subBadge.innerText = '🟡 LOBBY (Navbatda: ' + rem + 's qoldi)';
+  function shape(id, block) {
+    const m = SHAPES.find(([re]) => re.test(id));
+    if (m && DRAW[m[1]]) return m[1];
+    return block ? 'block' : 'nugget';
+  }
+  function svg(id, block) {
+    const base = color(id), c = { m: base, l: mix(base, 255, .35), d: mix(base, 0, .32) };
+    const f = Object.keys(FLUID).find(k => id.startsWith(k));
+    if (f) c.fluid = FLUID[f];
+    if (/minecart/.test(id) && id !== 'minecart') c.load = color(id.replace('_minecart', ''));
+    return '<svg viewBox="0 0 32 32" aria-hidden="true">' + DRAW[shape(id, block)](c) + '</svg>';
+  }
+  return { svg, shape };
+})();
 
-                                if (queueBox) {
-                                    queueBox.style.display = 'block';
-                                    if (queueTimerVal) queueTimerVal.innerText = rem + 's qoldi';
-                                    if (queueProgressBar) {
-                                        const pct = Math.max(5, Math.min(100, Math.round(((80 - rem) / 80) * 100)));
-                                        queueProgressBar.style.width = pct + '%';
-                                    }
-                                }
-                            } else {
-                                if (queueBox) queueBox.style.display = 'none';
+let bagPick = null;
+function slotRow(items, slots, held) {
+  return el('div', { class: 'slots' }, slots.map(slot => {
+    const it = items.get(slot);
+    if (!it) return el('div', { class: 'slot' + (slot === held ? ' held' : '') });
+    const pic = el('span', { class: 'pic' });
+    pic.innerHTML = Icons.svg(it.id, it.block); // faqat o'zimizning SVG, tashqi matn qo'shilmaydi
+    const wear = it.wear != null && it.wear < 1 && el('i', { style: 'width:' + it.wear * 100 + '%;background:' + (it.wear < .2 ? '#e2413c' : it.wear < .5 ? '#f4bd4f' : '#5fae42') });
+    return el('button', { class: 'slot' + (slot === held ? ' held' : ''), title: it.name, 'aria-label': it.name + ', ' + it.count + ' ta', 'aria-pressed': String(slot === bagPick), on: { click: () => { bagPick = bagPick === slot ? null : slot; renderBag(); } } }, pic, it.count > 1 && el('b', {}, String(it.count)), wear);
+  }));
+}
+let bag = null;
+async function loadBag() { bag = await api('/api/inventory'); renderBag(); }
+function renderBag() {
+  if (!bag || !bag.online) { $('bag').replaceChildren(el('p', { class: 'empty' }, 'Bot serverda emas. Kirgach, narsalari shu yerda chiqadi.')); return; }
+  const m = new Map(bag.items.map(i => [i.slot, i])), range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const p = m.get(bagPick), focus = document.activeElement && document.activeElement.classList.contains('slot') ? bagPick : null;
+  // Bir xil narsalar yig'indisi (masalan 3 to'plam bone = 192)
+  const total = p ? bag.items.filter(i => i.id === p.id).reduce((n, i) => n + i.count, 0) : 0;
+  const info = p ? p.name + ', ' + p.count + ' ta' + (total > p.count ? ' (jami ' + total + ')' : '') + (p.wear != null ? ', mustahkamligi ' + Math.round(p.wear * 100) + '%' : '') : (bag.items.length ? "Narsani bossang, nomi va jami soni chiqadi." : "Sumka bo'sh.");
+  $('bag').replaceChildren(
+    el('p', { class: 'bagInfo' + (p ? '' : ' muted'), 'aria-live': 'polite' }, info),
+    el('p', { class: 'muted' }, "Zirh va ikkinchi qo'l"), slotRow(m, [5, 6, 7, 8, 45]),
+    el('p', { class: 'muted' }, 'Asosiy'), slotRow(m, range(9, 35)),
+    el('p', { class: 'muted' }, "Qo'lidagi qator"), slotRow(m, range(36, 44), 36 + bag.held));
+  if (focus != null) { const b = $('bag').querySelector('[aria-pressed=true]'); if (b) b.focus(); }
+}
+$('bagRefresh').addEventListener('click', () => loadBag().catch(() => {}));
 
-                                if (primary.is_captcha_pending) {
-                                    subBadge.className = 'badge-status badge-status-red';
-                                    subBadge.innerText = '🚨 CAPTCHA KUTILMOQDA';
-                                } else if (primary.status === 'afk_active' && !primary.afk_verified) {
-                                    subBadge.className = 'badge-status badge-status-yellow';
-                                    subBadge.innerText = '🟡 ECONOMY (/afk yuborildi, tasdiq kutilmoqda)';
-                                } else if (primary.status === 'afk_active') {
-                                    subBadge.className = 'badge-status badge-status-green';
-                                    subBadge.innerText = '🟢 ECONOMY (AFK Hovuzida faol)';
-                                } else if (primary.status === 'in_economy') {
-                                    subBadge.className = 'badge-status badge-status-blue';
-                                    subBadge.innerText = '🔵 ECONOMY (' + (primary.target_location === 'afk' ? 'Kutilyapti' : 'Joyida turibdi: ' + primary.target_location + (primary.afk_in_sec != null ? ', AFK ga: ' + fmtUptime(primary.afk_in_sec) : '')) + ')';
-                                } else if (primary.status === 'logged_in') {
-                                    subBadge.className = 'badge-status badge-status-yellow';
-                                    subBadge.innerText = '🟡 LOBBY (Kirgan)';
-                                } else if (primary.status === 'connecting' || primary.status === 'reconnecting') {
-                                    subBadge.className = 'badge-status badge-status-yellow';
-                                    subBadge.innerText = '🟠 ULANMOQDA...';
-                                } else {
-                                    subBadge.className = 'badge-status badge-status-red';
-                                    subBadge.innerText = '🔴 OFFLINE / TO\'XTATILGAN';
-                                }
-                            }
+/* ---------- Odamlar ---------- */
+let people = [];
+async function loadPlayers() {
+  const r = await api('/api/players');
+  people = r.players.sort((a, b) => (a.distance ?? 1e9) - (b.distance ?? 1e9) || a.username.localeCompare(b.username));
+  $('nicks').replaceChildren(...people.map(p => el('option', { value: p.username })));
+  renderPlayers();
+}
+function renderPlayers() {
+  if (page !== 'players') return;
+  const q = $('playerSearch').value.trim().toLowerCase();
+  const list = people.filter(p => p.username.toLowerCase().includes(q));
+  $('playersTitle').textContent = "O'yinchilar: " + people.length;
+  if (!list.length) { $('players').replaceChildren(el('p', { class: 'empty' }, q ? "Bunday nik yo'q." : "Bot serverga kirgach, ro'yxat chiqadi.")); return; }
+  $('players').replaceChildren(el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Nik'), el('th', {}, 'Ping'), el('th', {}, 'Masofa'), el('td', {}))),
+    el('tbody', {}, list.map(p => el('tr', {}, el('td', {}, p.username), el('td', {}, p.ping != null ? p.ping + '' : '-'), el('td', {}, p.distance != null ? p.distance + ' blok' : '-'),
+      el('td', {}, bot && p.username === bot.username ? 'bot' : [el('button', { class: 'btn small', 'data-who': p.username }, 'Yozish'), ' ', el('button', { class: 'btn small', on: { click: () => command('/tpa ' + p.username) } }, 'Tp')]))))));
+}
+$('playerSearch').addEventListener('input', renderPlayers);
 
-                            // Secondary Cards rendering
-                            const container = document.getElementById("bots-cards-container");
-                            if (container) {
-                                let cardsHtml = '';
-                                for (let i = 0; i < botsList.length; i++) {
-                                    const b = botsList[i];
-                                    const statusColor = b.status === 'afk_active' ? 'var(--green)' : (b.status === 'in_economy' || b.status === 'logged_in' ? 'var(--yellow)' : (b.status === 'connecting' || b.status === 'reconnecting' ? '#58a6ff' : 'var(--text-muted)'));
-                                    const statusLabel = b.is_captcha_pending ? 'Captcha kutilmoqda 🚨' : b.status === 'afk_active' ? (b.afk_verified ? 'AFK Onlayn 🟢' : 'AFK tasdiqlanmagan 🟡') : (b.status === 'in_queue' ? 'Lobby Navbatda 🟡' : (b.status === 'in_economy' ? 'Economy Serverda 🔵' : (b.status === 'logged_in' ? 'Lobby (Kirgan) 🟡' : (b.status || "Noma'lum"))));
-                                    const hp = b.health != null ? Math.round(b.health) : 20;
-                                    const food = b.food != null ? Math.round(b.food) : 20;
-                                    const hpW = Math.max(0, Math.min(100, (hp / 20) * 100));
-                                    const foodW = Math.max(0, Math.min(100, (food / 20) * 100));
-                                    const posStr = b.position ? ('X:' + b.position.x + ' Y:' + b.position.y + ' Z:' + b.position.z) : 'Kutilmoqda';
+/* ---------- Tarix ---------- */
+const ICONS = { game: '🧮', win: '💰', tp: '📍', afk: '💤', menu: '🟢', owner: '👑', ban: '⛔', disconnect: '🔌', connect: '✅', captcha: '🚨', death: '☠' };
+let A = null, report = null;
+async function loadHistory() {
+  A = await api('/api/activity');
+  showRate();
+  if (page !== 'history') return;
+  const s = A.stats || {};
+  $('stats').replaceChildren(...[["O'yinda yutgan pul", '$' + Number(s.moneyWon || 0).toLocaleString('en-US')], ["Yutgan o'yinlar", s.gamesWon || 0], ['Yozgan javoblar', s.gamesAnswered || 0], ["O'limlar", s.deaths || 0], ['Serverga kirishlar', s.connects || 0], ['Banlar', s.bans || 0]]
+    .map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, String(v)))));
+  const r = A.ban_report;
+  $('banBox').hidden = !r;
+  if (r) $('banInfo').textContent = date(r.at) + ', ' + (r.reason || 'sababi yozilmagan') + ', ' + r.lines + ' qator';
+  renderActivity(); drawChart(A.chart || []);
+}
+function renderActivity() {
+  if (!A) return;
+  const f = $('actFilter').value.split(',').filter(Boolean);
+  const list = A.events.filter(e => !f.length || f.includes(e.type)).slice(-200).reverse();
+  $('activity').replaceChildren(...(list.length ? list.map(e => el('div', { class: 'line' }, el('time', {}, date(e.t)), (ICONS[e.type] || '•') + ' ' + e.text)) : [el('p', { class: 'empty' }, "Hozircha yozuv yo'q.")]));
+}
+$('actFilter').addEventListener('change', renderActivity);
+function showRate() {
+  const c = (A && A.chart) || [], end = c[c.length - 1];
+  // Oxirgi 1 soat, faqat o'sgan qismi (shard sarflansa ham tezlik minusga ketmaydi)
+  const part = end ? c.filter(p => p.t >= end.t - 3600000) : [];
+  const hours = part.length > 1 ? (end.t - part[0].t) / 3600000 : 0;
+  let up = 0;
+  for (let i = 1; i < part.length; i++) up += Math.max(0, part[i].total - part[i - 1].total);
+  $('fRate').textContent = hours >= 1 / 6 ? '+' + Math.round(up / hours) : '-';
+}
+function drawChart(pts) {
+  const box = $('chartBox');
+  if (pts.length < 3) { box.replaceChildren(el('p', { class: 'empty' }, "Grafik uchun bot AFK da 10 daqiqacha turishi kerak.")); return; }
+  const W = Math.max(300, box.clientWidth), H = 210, L = 58, R = 10, T = 12, B = 26;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  let lo = Math.min(...pts.map(p => p.total)), hi = Math.max(...pts.map(p => p.total));
+  if (hi === lo) { hi += 10; lo = Math.max(0, lo - 10); }
+  const x = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const ns = 'http://www.w3.org/2000/svg';
+  const sv = (tag, at, text) => { const n = document.createElementNS(ns, tag); for (const k in at) n.setAttribute(k, at[k]); if (text != null) n.textContent = text; return n; };
+  const svg = sv('svg', { id: 'chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Shardlar ' + pts[0].total + ' dan ' + pts[pts.length - 1].total + ' ga' });
+  for (const v of [lo, (lo + hi) / 2, hi]) {
+    svg.append(sv('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#50535c' }));
+    svg.append(sv('text', { x: L - 8, y: y(v) + 5, fill: '#b0b2ba', 'font-size': 13, 'text-anchor': 'end' }, Math.round(v).toLocaleString('en-US')));
+  }
+  svg.append(sv('text', { x: L, y: H - 6, fill: '#b0b2ba', 'font-size': 13 }, date(t0).slice(6)), sv('text', { x: W - R, y: H - 6, fill: '#b0b2ba', 'font-size': 13, 'text-anchor': 'end' }, date(t1).slice(6)));
+  svg.append(sv('path', { d: 'M' + pts.map(p => x(p.t).toFixed(1) + ' ' + y(p.total).toFixed(1)).join('L'), fill: 'none', stroke: '#f4bd4f', 'stroke-width': 3 }));
+  const dot = sv('rect', { width: 9, height: 9, fill: '#fff', visibility: 'hidden' }), tip = sv('text', { fill: '#fff', 'font-size': 14, 'font-weight': 600, 'text-anchor': 'middle', visibility: 'hidden' });
+  svg.append(dot, tip);
+  svg.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    const p = pts.reduce((a, b) => Math.abs(x(b.t) - px) < Math.abs(x(a.t) - px) ? b : a);
+    dot.setAttribute('x', x(p.t) - 4.5); dot.setAttribute('y', y(p.total) - 4.5);
+    tip.textContent = p.total.toLocaleString('en-US') + ', ' + date(p.t).slice(6);
+    tip.setAttribute('x', Math.min(W - 65, Math.max(L + 60, x(p.t)))); tip.setAttribute('y', y(p.total) > 40 ? y(p.total) - 12 : y(p.total) + 26);
+    dot.setAttribute('visibility', 'visible'); tip.setAttribute('visibility', 'visible');
+  });
+  svg.addEventListener('pointerleave', () => { dot.setAttribute('visibility', 'hidden'); tip.setAttribute('visibility', 'hidden'); });
+  box.replaceChildren(svg);
+}
+async function getReport() {
+  if (!report || !A.ban_report || report.at !== A.ban_report.at) report = await api('/api/ban_report');
+  return report.logs.map(l => ({ t: l.timestamp * 1000, raw: l.message }));
+}
+$('banShow').addEventListener('click', async () => {
+  const b = $('banLogs');
+  if (!b.hidden) { b.hidden = true; $('banShow').textContent = "Ko'rsatish"; return; }
+  try { const l = await getReport(); b.hidden = false; $('banShow').textContent = 'Yopish'; fill(b, l, x => el('div', { class: 'line' }, el('time', {}, date(x.t)), x.raw), true); } catch (e) { toast(e.message, true); }
+});
+$('banSave').addEventListener('click', () => getReport().then(l => save('ban-loglari.txt', logText(l)), e => toast(e.message, true)));
 
-                                    cardsHtml += '<div class="card">' +
-                                        '<div class="card-header">Bot #' + (i + 1) + ': ' + escapeHtml(b.username || 'Bot') + ' 🎮</div>' +
-                                        '<div class="stat-val" style="color: ' + statusColor + '; font-size: 18px;">' + statusLabel + '</div>' +
-                                        '<div class="stat-desc">Server: ' + escapeHtml(b.host || 'allaysmp.pro') + ' (' + escapeHtml(b.server || 'economy') + ')</div>' +
-                                        '<div class="stat-desc">Ish vaqti: ' + fmtUptime(b.uptime) + ' • Pozitsiya: ' + posStr + '</div>' +
-                                        '<div style="display: flex; gap: 10px; margin-top: 4px; font-size: 11px;">' +
-                                            '<div style="flex: 1;">' +
-                                                '<div style="display: flex; justify-content: space-between; margin-bottom: 2px;"><span>❤️ HP</span><b style="color: #f85149;">' + hp + '/20</b></div>' +
-                                                '<div style="background: #0f141f; border-radius: 3px; height: 5px; overflow: hidden;"><div style="background: #f85149; height: 100%; width: ' + hpW + '%;"></div></div>' +
-                                            '</div>' +
-                                            '<div style="flex: 1;">' +
-                                                '<div style="display: flex; justify-content: space-between; margin-bottom: 2px;"><span>🍗 Oziq</span><b style="color: #d29922;">' + food + '/20</b></div>' +
-                                                '<div style="background: #0f141f; border-radius: 3px; height: 5px; overflow: hidden;"><div style="background: #d29922; height: 100%; width: ' + foodW + '%;"></div></div>' +
-                                            '</div>' +
-                                        '</div>' +
-                                        (b.last_message ? '<div class="stat-desc" style="margin-top: 4px; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="' + escapeHtml(b.last_message) + '">Oxirgi: ' + escapeHtml(b.last_message) + '</div>' : '') +
-                                    '</div>';
-                                }
-                                container.innerHTML = cardsHtml;
-                            }
+/* ---------- Ovoz ---------- */
+function renderVotes() {
+  if (page !== 'vote' || !S.vote) return;
+  $('votes').replaceChildren(el('table', {}, el('tbody', {}, S.vote.votes.map(v => el('tr', {}, el('td', {}, el('b', {}, v.name), el('div', { class: 'muted' }, v.remaining_seconds ? span(v.remaining_seconds) + ' dan keyin' : 'Hozir ovoz bersa bo\'ladi')),
+    el('td', {}, /^https?:\/\//i.test(v.url) && el('a', { class: 'btn small', href: v.url, target: '_blank', rel: 'noopener noreferrer' }, 'Saytni ochish'), ' ', el('button', { class: 'btn small go', on: { click: () => act('/api/vote/record', { vote_id: v.id }) } }, 'Ovoz berdim')))))));
+}
 
-                            // Dynamic target dropdown sync
-                            const select = document.getElementById('chat-target');
-                            if (select) {
-                                const existingValues = Array.from(select.options).map(o => o.value);
-                                botsList.forEach(b => {
-                                    if (!existingValues.includes(b.username)) {
-                                        const opt = document.createElement('option');
-                                        opt.value = b.username;
-                                        opt.innerText = b.username;
-                                        select.appendChild(opt);
-                                    }
-                                });
-                            }
+/* ---------- Sozlama ---------- */
+const GAMES = { math: ['Matematika', '2 * 10 * 6 + 4'], trivia: ['Minecraft savollari', 'How many wool colors?'], scramble: ['Aralash harflar', 'eondoW rowdS'], type: ["So'zni ko'chirish", 'Lime Bed'], reverse: ["Teskari so'z", 'pmulC niseR'], fill: ['Tushgan harflar', 'R__t_d _irt'], number: ['Son topish', '1-15, bitta taxmin'] };
+$('games').append(...Object.entries(GAMES).map(([k, [n, ex]]) => el('label', { class: 'toggle', style: 'padding-left:18px' }, el('span', {}, n, el('small', {}, ex)), el('input', { type: 'checkbox', 'data-game': k }))));
+let settingsKey = '';
+function renderSettings(force) {
+  const s = S && S.settings, key = JSON.stringify(s);
+  if (!s || (key === settingsKey && !force)) return;
+  settingsKey = key;
+  $('sGames').checked = s.chatGames; $('games').className = s.chatGames ? '' : 'off';
+  document.querySelectorAll('[data-game]').forEach(i => { i.checked = s.games[i.dataset.game]; i.disabled = !s.chatGames; });
+  $('sDelay').value = s.gameDelaySec; $('sDelayText').textContent = s.gameDelaySec + ' soniya'; $('sGreen').checked = s.autoGreen;
+  if (document.activeElement !== $('sOwners')) $('sOwners').value = s.owners.join(', ');
+}
+const setting = patch => act('/api/settings', patch).then(ok => { if (!ok) renderSettings(true); });
+$('sGames').addEventListener('change', e => setting({ chatGames: e.target.checked }));
+$('games').addEventListener('change', e => setting({ games: { [e.target.dataset.game]: e.target.checked } }));
+$('sGreen').addEventListener('change', e => setting({ autoGreen: e.target.checked }));
+$('sDelay').addEventListener('input', e => { $('sDelayText').textContent = e.target.value + ' soniya'; });
+$('sDelay').addEventListener('change', e => setting({ gameDelaySec: Number(e.target.value) }));
+$('ownersForm').addEventListener('submit', e => { e.preventDefault(); $('sOwners').blur(); setting({ owners: $('sOwners').value.split(',') }).then(() => renderSettings(true)); });
+$('sSound').checked = store.get('sound', true);
+$('sSound').addEventListener('change', e => { store.set('sound', e.target.checked); if (e.target.checked) beep(); });
+$('sNotify').checked = store.get('notify', false) && 'Notification' in window && Notification.permission === 'granted';
+$('sNotify').addEventListener('change', async e => {
+  if (e.target.checked && (!('Notification' in window) || await Notification.requestPermission() !== 'granted')) {
+    e.target.checked = false; toast('Brauzer ruxsat bermadi. Sayt sozlamasidan bildirishnomani yoq.', true);
+  }
+  store.set('notify', e.target.checked);
+});
 
-                            // Captcha detection across all bots
-                            const pendingBot = botsList.find(b => b.is_captcha_pending);
-                            const banner = document.getElementById('captcha-alert-banner');
-                            if (pendingBot) {
-                                activeCaptchaBot = pendingBot.username;
-                                const label = document.getElementById('captcha-bot-label');
-                                if (label) label.innerText = '(' + pendingBot.username + ')';
-                                if (banner.style.display !== 'block' || shownCaptchaId !== pendingBot.captcha_id) {
-                                    shownCaptchaId = pendingBot.captcha_id;
-                                    banner.style.display = 'block';
-                                    loadAuthImage(document.getElementById('captcha-img'), '/api/captcha.png?bot=' + encodeURIComponent(pendingBot.username) + '&t=' + Date.now());
-                                    setTimeout(() => { document.getElementById('captcha-input').focus(); }, 150);
-                                }
-                                triggerCaptchaAlert(pendingBot.username);
-                            } else {
-                                activeCaptchaBot = null;
-                                banner.style.display = 'none';
-                                clearCaptchaAlert();
-                            }
-                        }
-
-                        // 3. 4x Vote cards
-                        if (d.vote && d.vote.votes) {
-                            d.vote.votes.forEach(v => {
-                                const elTime = document.getElementById('vote-' + v.id + '-time');
-                                const elLink = document.getElementById('vote-' + v.id + '-link');
-                                if (elTime) elTime.innerText = v.remaining_text;
-                                if (elLink && /^https?:\/\//i.test(v.url || '')) elLink.href = v.url;
-                            });
-                        }
-                    }
-                })
-                .catch(err => { console.error("Logs fetch error:", err); });
-        }
-
-        function recoverAfkAction() {
-            showToast("🔄 Avto-AFK tiklash boshlandi: Lobby -> 80s Queue -> AFK...");
-            fetch('/api/bot/recover_afk', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ bot: 'all' })
-            }).then(r => r.json()).then(res => {
-                showToast(res.message || res.error || "AFK zanjiri ishga tushirildi!");
-                fetchLogs();
-            }).catch(e => {
-                showToast("Xatolik: " + e.message);
-            });
-        }
-
-        function checkShardsAction() {
-            showToast("💎 Serverga /shards buyrug'i yuborilmoqda...");
-            fetch('/api/shards/check', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
-            }).then(r => r.json()).then(res => {
-                showToast(res.message || res.error || "/shards yuborildi!");
-                fetchLogs();
-            }).catch(e => {
-                showToast("Xatolik: " + e.message);
-            });
-        }
-
-        function submitCaptchaCode() {
-            const input = document.getElementById('captcha-input');
-            const code = input.value.trim();
-            if (!code) return;
-            const fb = document.getElementById('captcha-feedback');
-            fb.innerText = 'Yuborilmoqda...';
-            fetch('/api/captcha/solve', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ code: code, bot: activeCaptchaBot || null })
-            }).then(r => r.json()).then(d => {
-                fb.innerText = d.message || d.error || 'Yuborildi!';
-                input.value = '';
-                showToast(d.message || d.error || "Captcha kodi yuborildi!");
-                fetchLogs();
-            }).catch(e => {
-                fb.innerText = 'Xatolik: ' + e.message;
-            });
-        }
-
-        function recordVote(slotId) {
-            fetch('/api/vote/record', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ vote_id: slotId })
-            }).then(r => {
-                if (!r.ok) {
-                    return r.json().catch(() => ({})).then(d => showToast("Xatolik: " + (d.error || ('HTTP ' + r.status))));
-                }
-                showToast("✅ Vote #" + slotId + " qayd etildi!");
-                fetchLogs();
-            });
-        }
-
-        function botAction(action) {
-            fetch('/api/bot/' + action, { method: 'POST' })
-                .then(r => r.json())
-                .then(res => {
-                    showToast(res.message || res.error || "Bajarildi");
-                    fetchLogs();
-                });
-        }
-
-        function sendChatMessage() {
-            const inp = document.getElementById("chat-msg");
-            const text = inp.value.trim();
-            if (!text) return;
-            const targetSelect = document.getElementById("chat-target");
-            const target = targetSelect ? targetSelect.value : 'all';
-            fetch('/api/bot/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: text, bot: target })
-            }).then(r => r.json()).then(res => {
-                inp.value = '';
-                showToast(res.message || res.error || "Xabar yuborildi");
-                fetchLogs();
-            });
-        }
-
-        function quickSend(cmd) {
-            showToast("Buyruq: " + cmd);
-            const targetSelect = document.getElementById("chat-target");
-            const target = targetSelect ? targetSelect.value : 'all';
-            fetch('/api/bot/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: cmd, bot: target })
-            }).then(r => r.json()).then(res => {
-                showToast(res.message || res.error || "Yuborildi: " + cmd);
-                fetchLogs();
-            });
-        }
-
-        let captchaAlarmTimer = null;
-        function triggerCaptchaAlert(botName) {
-            if (!captchaAlarmTimer) {
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx) {
-                        const ctx = new AudioCtx();
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.frequency.value = 880;
-                        gain.gain.value = 0.15;
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        osc.start();
-                        osc.stop(ctx.currentTime + 0.25);
-                    }
-                } catch (_) {}
-                captchaAlarmTimer = setInterval(function() {
-                    document.title = (document.title.indexOf('🔴') === -1)
-                        ? '🔴 CAPTCHA TALAB: ' + (botName || 'Bot')
-                        : '⚠️ Captcha Yeching! — Minecraft Bot';
-                }, 1000);
-            }
-        }
-
-        function clearCaptchaAlert() {
-            if (captchaAlarmTimer) {
-                clearInterval(captchaAlarmTimer);
-                captchaAlarmTimer = null;
-                document.title = 'Minecraft 24/7 AFK Bot — Render Dashboard';
-            }
-        }
-
-        fetchLogs();
-        setInterval(fetchLogs, 2500);
-    </script>
+/* ---------- Yangilab turish ---------- */
+function pollPage() {
+  if (!$('login').hidden) return;
+  const load = { bag: loadBag, players: loadPlayers, history: loadHistory }[page];
+  if (load) load().catch(() => {});
+  if (S) { renderVotes(); renderSettings(true); }
+}
+go(location.hash.slice(1) || 'home');
+pollState(); pollLogs();
+setInterval(() => { if (!document.hidden || store.get('notify', false)) { pollState(); pollLogs(); } }, 2500);
+setInterval(() => { if (!document.hidden) pollPage(); }, 8000);
+const slow = () => { if (!document.hidden && $('login').hidden) { loadPlayers().catch(() => {}); if (page !== 'history') loadHistory().catch(() => {}); } };
+setTimeout(slow, 1500); setInterval(slow, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { pollState(); pollLogs(); pollPage(); } });
+</script>
 </body>
 </html>

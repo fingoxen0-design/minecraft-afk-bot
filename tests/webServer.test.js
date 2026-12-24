@@ -93,11 +93,7 @@ test('WebServer - GET /health and /logs', async () => {
     // 2. /logs
     const logs = await get('http://127.0.0.1:55541/logs');
     assert.strictEqual(logs.status, 200);
-    assert.ok(logs.body.includes('Minecraft 24/7 AFK Bot'));
-    assert.ok(logs.body.includes('dash-shards-total'));
-    assert.ok(logs.body.includes('dash-subserver-badge'));
-    assert.ok(logs.body.includes('btn-hero-recover'));
-    assert.ok(logs.body.includes('recoverAfkAction'));
+    for (const id of ['headline', 'nav', 'homeChat', 'timerForm', 'banBox', 'sGames']) assert.ok(logs.body.includes(`id="${id}"`), id);
   } finally {
     ws.stop();
   }

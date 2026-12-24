@@ -29,12 +29,17 @@ const RecoveryManager = require('./managers/recoveryManager');
 const AfkManager = require('./managers/afkManager');
 const ChatGames = require('./managers/chatGames');
 const { pickGreen } = require('./managers/menuManager');
+const { parseBan } = require('./managers/banParser');
+const ActivityLog = require('./core/activityLog');
+const Settings = require('./core/settings');
 const { readJson, writeJson } = require('./core/jsonStore');
 
 const STATE_FILE = 'bot_state.json';
 // Botni ko'chiradigan buyruqlar: shundan keyin bot o'sha yerda qoladi, /afk ga qaytmaydi
 const MOVE_COMMAND = /^\/(home|homes|spawn|warp|rtp|tpa|tpahere|back|team\s+home|clan\s+home)\b/i;
 const CAPTCHA_TIMEOUT_MS = 60000;
+// Server muddatni daqiqagacha yaxlitlaydi: erta kirib qolmaslik uchun zaxira
+const BAN_MARGIN_MS = 90000;
 const RATE_KICK = /antibot|too fast|captcha|checked/i;
 
 process.on('uncaughtException', (err) => {
@@ -113,6 +118,8 @@ class SingleBotInstance {
     this.username = account.username;
     this.password = account.password;
     this.supervisor = supervisor;
+    this.settings = supervisor.settings.values;
+    this.money = null;
 
     this.bot = null;
     this.health = 20;
@@ -126,13 +133,18 @@ class SingleBotInstance {
     this.lastMoveCommand = typeof saved.command === 'string' ? saved.command : '/afk';
     this.afkAt = Number(saved.afkAt) || null;
     this.afkAtTimer = null;
+    // Ban: {until: ms | null (muddatsiz), since, reason, by}
+    this.ban = saved.ban && typeof saved.ban === 'object' ? saved.ban : null;
     this.lastCommand = '';
     this.lastTpaHereAt = 0;
 
-    this.chatGames = new ChatGames();
+    this.chatGames = new ChatGames({ delayMs: this.settings.gameDelaySec * 1000 });
     this.chatGames.on('answer', ({ kind, question, answer }) => {
+      if (!this.settings.chatGames || !this.settings.games[kind]) return;
       if (!this.bot || this.isQueueWaiting || this.isCaptchaPending || this.currentServer !== config.MC_SUBSERVER) return;
       console.log(`[Mineflayer:${this.username}] 🧮 ChatGame (${kind}): ${question} → ${answer}`);
+      this.count('gamesAnswered');
+      this.note('game', `Javob yozdi (${kind}): ${question} → ${answer}`);
       this.safeChat(answer);
     });
     this.chatGames.on('unknown', ({ kind, question }) => {
@@ -157,7 +169,7 @@ class SingleBotInstance {
     // 4. Chat Manager (Rang kodlari, deduplikatsiya, TPA va egasi autentifikatsiyasi)
     this.chatManager = new ChatManager({
       botUsername: this.username,
-      owners: config.MC_OWNERS
+      owners: this.settings.owners
     });
 
     // 5. Recovery Manager (Exponential backoff & Practice fallback)
@@ -207,6 +219,7 @@ class SingleBotInstance {
 
   // Getters for backwards compatibility
   get status() {
+    if (this.ban && this.stateManager.botState !== BOT_STATES.STOPPED) return 'banned';
     if (this.isQueueWaiting) return 'in_queue';
     const bState = this.stateManager.botState;
     if (bState === BOT_STATES.AFK_ACTIVE) return 'afk_active';
@@ -249,6 +262,7 @@ class SingleBotInstance {
     // 1. Chat Manager hodisalari
     this.chatManager.on('ownerCommand', (data) => {
       console.log(`[Mineflayer:${this.username}] [OWNER_CMD] ${data.sender} dan buyruq: ${data.command} (${data.raw})`);
+      this.note('owner', `${data.sender} buyrug'i: ${data.raw}`);
       if (data.command === 'afk') {
         const delayMs = parseDelay(data.args.join(''));
         if (delayMs === 0) {
@@ -270,6 +284,7 @@ class SingleBotInstance {
     this.chatManager.on('tpaRequest', (data) => {
       if (data.isOwner) {
         console.log(`[Mineflayer:${this.username}] 🛡️ Egasi (${data.sender}) dan TPA so'rovi qabul qilinmoqda`);
+        this.note('tp', `${data.sender} ning ${data.here ? 'tpahere' : 'tpa'} so'rovini qabul qildi`);
         if (data.here) this.lastTpaHereAt = Date.now();
         this.safeChat(`/tpaccept ${data.sender}`, true);
       } else {
@@ -363,7 +378,13 @@ class SingleBotInstance {
       food: this.food,
       uptime: uptimeSec,
       target_location: this.targetLocation,
+      money: this.money,
+      level: (this.bot && this.bot.experience && this.bot.experience.level) || 0,
+      level_progress: (this.bot && this.bot.experience && this.bot.experience.progress) || 0,
+      state_since: this.stateManager.lastStateChange,
+      ban: this.ban ? { until: this.ban.until, since: this.ban.since, reason: this.ban.reason, by: this.ban.by } : null,
       afk_in_sec: this.getAfkInSec(),
+      afk_at: this.afkAt,
       last_message: this.lastMessage,
       started_at: this.startedAt,
       is_captcha_pending: this.isCaptchaPending,
@@ -448,12 +469,13 @@ class SingleBotInstance {
     this.targetLocation = location;
     this.lastMoveCommand = command;
     console.log(`[Mineflayer:${this.username}] 📍 Joy eslab qolindi: ${location} (${command})`);
+    this.note(location === 'afk' ? 'afk' : 'tp', location === 'afk' ? 'AFK rejimiga o\'tdi' : `Ko'chdi: ${command}`);
     this.saveState();
   }
 
   saveState() {
     const all = readJson(STATE_FILE, {});
-    all[this.username] = { location: this.targetLocation, command: this.lastMoveCommand, afkAt: this.afkAt };
+    all[this.username] = { location: this.targetLocation, command: this.lastMoveCommand, afkAt: this.afkAt, ban: this.ban };
     writeJson(STATE_FILE, all);
   }
 
@@ -476,9 +498,68 @@ class SingleBotInstance {
     this.safeChat('/afk', true); // noteCommand() taymerni o'chiradi
   }
 
+  note(type, text) {
+    if (this.supervisor && this.supervisor.activity) this.supervisor.activity.add(type, text, this.username);
+  }
+
+  count(key, amount) {
+    if (this.supervisor && this.supervisor.activity) this.supervisor.activity.count(key, amount);
+  }
+
+  // Ban aniqlansa: darrov chiqadi, loglarni saqlaydi va muddat tugaguncha ulanmaydi
+  enterBan({ durationMs, reason, by }) {
+    const now = Date.now();
+    this.ban = { since: now, until: durationMs === null ? null : now + durationMs + BAN_MARGIN_MS, reason, by };
+    const untilText = this.ban.until ? `${Math.ceil((this.ban.until - now) / 60000)} daqiqadan keyin o'zi qaytadi` : 'muddatsiz, o\'zi qaytmaydi';
+    console.warn(`[Mineflayer:${this.username}] ⛔ BAN: ${reason || 'sababi yozilmagan'} (${by || '?'}). Bot serverdan chiqdi, ${untilText}.`);
+
+    const activity = this.supervisor && this.supervisor.activity;
+    if (activity) {
+      // Render qayta yonganda shu ban yana ko'rinadi: birinchi (foydali) loglar ustiga yozilmaydi
+      const prev = activity.banReport;
+      const same = prev && prev.bot === this.username && prev.reason === reason && prev.until && this.ban.until &&
+        Math.abs(prev.until - this.ban.until) < 10 * 60000;
+      if (!same) {
+        activity.count('bans');
+        activity.setBanReport({ at: now, until: this.ban.until, bot: this.username, reason, by, logs: globalLogBuffer.getLogs(0, 600) });
+      }
+    }
+    this.note('ban', `BAN: ${reason || 'sababi yozilmagan'}${by ? ` (${by})` : ''}. Bot chiqdi, ${untilText}`);
+
+    this.sessionManager.clearAllTimers();
+    this.reconnectTimerId = null;
+    this.cleanup();
+    this.stateManager.setBotState(BOT_STATES.RECOVERING, 'banned');
+    this.stateManager.setBotState(BOT_STATES.COOLDOWN, 'banned');
+    this.saveState();
+    this.ensureTicker();
+  }
+
+  checkBanExpiry() {
+    if (!this.ban || !this.ban.until || Date.now() < this.ban.until || this.manualStopped) return;
+    this.note('ban', 'Ban muddati tugadi, bot serverga qaytmoqda');
+    console.log(`[Mineflayer:${this.username}] ✅ Ban muddati tugadi, qayta ulanilmoqda...`);
+    this.clearBan();
+    this.start();
+  }
+
+  clearBan() {
+    this.ban = null;
+    this.recoveryManager.resetBackoff();
+    this.saveState();
+  }
+
+  ensureTicker() {
+    if (this.afkAtTimer) return;
+    this.afkAtTimer = setInterval(() => {
+      this.checkBanExpiry();
+      this.checkScheduledAfk();
+    }, 1000);
+  }
+
   // Ochilgan menyuda yashil tugmani bosish (masalan /tpaccept tasdig'i)
   handleWindow(window, sessionId, attempt = 0) {
-    if (!config.AUTO_GREEN || this.currentServer !== config.MC_SUBSERVER) return;
+    if (!this.settings.autoGreen || this.currentServer !== config.MC_SUBSERVER) return;
     this.sessionManager.setTimeout(() => {
       if (!this.bot || this.bot.currentWindow !== window) return;
       const pick = pickGreen(window, this.lastCommand);
@@ -488,6 +569,7 @@ class SingleBotInstance {
       }
       if (pick && !pick.skip) {
         console.log(`[Mineflayer:${this.username}] 🟢 Menyu: yashil tugma bosildi (${pick.name}, slot ${pick.slot})`);
+        this.note('menu', `Menyuda yashil tugmani bosdi (${this.lastCommand || 'buyruqsiz'})`);
         Promise.resolve(this.bot.clickWindow(pick.slot, 0, 0)).catch(err => {
           console.error(`[Mineflayer:${this.username}] Menyu bosilmadi:`, err.message);
         });
@@ -552,6 +634,8 @@ class SingleBotInstance {
     this.recoveryManager.resetBackoff();
     this.captchaKicks = 0;
     console.log(`[Mineflayer:${this.username}] ✅ ${config.MC_SUBSERVER} serveriga o'tildi (${evidence}).`);
+    this.count('connects');
+    this.note('connect', `${config.MC_SUBSERVER} serveriga kirdi`);
 
     this.currentServer = config.MC_SUBSERVER;
     this.stateManager.setBotState(BOT_STATES.VERIFYING_ECONOMY, evidence);
@@ -589,6 +673,7 @@ class SingleBotInstance {
   }
 
   recoverAfk() {
+    if (this.ban) return { success: false, error: 'Bot ban olgan: muddat tugagach o\'zi qaytadi' };
     this.setLocation('afk', '/afk');
     if (this.manualStopped) {
       this.manualStopped = false;
@@ -640,6 +725,7 @@ class SingleBotInstance {
       this.captchaId += 1;
       this.isCaptchaPending = true;
       console.warn(`[Mineflayer:${this.username}] 🚨 CAPTCHA: dashboardni ochib, rasmdagi kodni kiriting.`);
+      this.note('captcha', 'Server captcha so\'radi');
 
       if (this.captchaTimer) this.sessionManager.clearTimeout(this.captchaTimer);
       // Server chiqarib yubormasa va javob bo'lmasa, holat abadiy osilib qolmasin
@@ -699,6 +785,15 @@ class SingleBotInstance {
       console.log(`[Mineflayer:${this.username}] Bot qo'lda to'xtatilgan, start chaqirildi.`);
       this.manualStopped = false;
     }
+    this.ensureTicker();
+
+    if (this.ban && (!this.ban.until || Date.now() < this.ban.until)) {
+      console.log(`[Mineflayer:${this.username}] ⛔ Ban hali tugamagan, ulanilmaydi.`);
+      this.stateManager.setBotState(BOT_STATES.RECOVERING, 'banned');
+      this.stateManager.setBotState(BOT_STATES.COOLDOWN, 'banned');
+      return;
+    }
+    this.ban = null;
 
     // ANTIBOT "You logged in too fast" oldini olish: ulanishlar orasida minimal oraliq
     const sinceLast = Date.now() - this.lastConnectAttemptAt;
@@ -726,7 +821,6 @@ class SingleBotInstance {
     }
 
     this.startPingMeasurement();
-    if (!this.afkAtTimer) this.afkAtTimer = setInterval(() => this.checkScheduledAfk(), 1000);
 
     const sessionId = this.sessionManager.startNewSession('bot_start');
     this.currentServer = 'lobby';
@@ -810,8 +904,8 @@ class SingleBotInstance {
     bot.on('chat', (username, message) => {
       if (!this.sessionManager.isSessionValid(boundSessionId)) return;
       if (username === bot.username) return;
+      // Log messagestr'da yoziladi (bu yerda yozilsa har xabar ikki marta chiqadi)
       this.lastMessage = `${username}: ${message}`;
-      console.log(`[Mineflayer:${this.username}] [CHAT] <${username}> ${message}`);
       this.chatManager.parseMessage(`${username}: ${message}`, 'chat');
     });
 
@@ -830,6 +924,13 @@ class SingleBotInstance {
 
       this.lastMessage = clean;
 
+      const ban = position !== 'chat' && parseBan(clean);
+      if (ban) {
+        console.log(`[Mineflayer:${this.username}] [CHAT] ${clean}`);
+        this.enterBan(ban);
+        return;
+      }
+
       // In-game server/chat xabarlarini console'ga chiqarish (Web chat ko'rishi uchun)
       if (position !== 'game_info' && !clean.startsWith('[Mineflayer:') && !clean.startsWith('[KeepAlive]') && !clean.startsWith('[StateManager]') && !clean.startsWith('=')) {
         console.log(`[Mineflayer:${this.username}] [CHAT] ${clean}`);
@@ -846,7 +947,22 @@ class SingleBotInstance {
       const fromPlayer = position === 'chat' || Boolean(parsed && ['whisper', 'public_chat'].includes(parsed.type));
       if (!fromPlayer) {
         this.trackShards(clean);
-        if (config.CHAT_GAMES && position !== 'game_info' && this.currentServer === config.MC_SUBSERVER) {
+        const bal = /^BAL\s*•\s*You have (\$[\d.,]+[KMBT]?)/i.exec(clean);
+        if (bal) this.money = bal[1];
+        const prize = /^CHATGAMES\s*•\s*You received \$([\d,]+)/i.exec(clean);
+        if (prize) {
+          const money = Number(prize[1].replace(/,/g, ''));
+          this.count('gamesWon');
+          this.count('moneyWon', money);
+          this.note('win', `O'yinda yutdi: +$${money.toLocaleString('en-US')}`);
+        }
+        const death = new RegExp(`^☠\\s*${this.username} (?:has died|was killed by\\s*(.*))`, 'i').exec(clean);
+        if (death) {
+          const killer = (death[1] || '').replace(/[^\w.]/g, '');
+          this.count('deaths');
+          this.note('death', killer ? `${killer} o'ldirdi` : 'O\'ldi');
+        }
+        if (this.settings.chatGames && position !== 'game_info' && this.currentServer === config.MC_SUBSERVER) {
           this.chatGames.onServerMessage(clean);
         }
         // Buyruqsiz hovuzdan chiqib ketgan bo'lsa (masalan server ko'chirsa) qaytadi
@@ -920,6 +1036,17 @@ class SingleBotInstance {
       if (!this.sessionManager.isSessionValid(boundSessionId)) return;
       let rText = typeof reason === 'string' ? reason : JSON.stringify(reason);
       console.log(`[Mineflayer:${this.username}] 🚨 KICK: Serverdan chiqarildi! (${rText})`);
+      let kickText = reason;
+      if (typeof reason === 'string') {
+        try { kickText = JSON.parse(reason); } catch (_) {}
+      }
+      kickText = extractCleanText(kickText) || rText;
+      const ban = parseBan(kickText);
+      if (ban) {
+        this.enterBan(ban);
+        return;
+      }
+      this.note('disconnect', `Serverdan chiqarildi: ${kickText}`);
       this.stateManager.setConnectionState(CONNECTION_STATES.DISCONNECTED);
       this.stateManager.setBotState(BOT_STATES.RECOVERING, 'kicked');
       const captchaWasPending = this.isCaptchaPending;
@@ -937,6 +1064,7 @@ class SingleBotInstance {
     bot.on('end', (reason) => {
       if (!this.sessionManager.isSessionValid(boundSessionId)) return;
       console.log(`[Mineflayer:${this.username}] Aloqa uzildi (${reason || 'end'}).`);
+      this.note('disconnect', `Aloqa uzildi (${reason || 'end'})`);
       this.stateManager.setConnectionState(CONNECTION_STATES.DISCONNECTED);
       this.stateManager.setBotState(BOT_STATES.RECOVERING, 'end');
       this.cleanup();
@@ -1075,6 +1203,8 @@ class SingleBotInstance {
 
 class Minecraft247Bot {
   constructor(options = {}) {
+    this.activity = options.activity || new ActivityLog();
+    this.settings = new Settings();
     this.accounts = options.accounts || config.BOT_ACCOUNTS || [
       { username: config.MC_USERNAME || 'Gotto', password: config.MC_PASSWORD || '' }
     ];
@@ -1137,13 +1267,40 @@ class Minecraft247Bot {
       bots: this.bots.map(b => b.getSummary()),
       shards: this.shardTracker.getSummary(),
       vote: this.tracker.getSummary(),
+      settings: this.settings.values,
       config: {
         host: config.MC_HOST,
         port: config.MC_PORT,
         subserver: config.MC_SUBSERVER,
-        owners: config.MC_OWNERS,
+        owners: this.settings.values.owners,
         auto_afk: config.AUTO_AFK_ON_BOOT
       }
+    };
+  }
+
+  getInventory() {
+    const b = this.primaryBot && this.primaryBot.bot;
+    if (!b || !b.inventory) return { online: false, items: [] };
+    return {
+      online: true,
+      held: b.quickBarSlot || 0,
+      items: b.inventory.slots.map((it, slot) => it && {
+        slot, id: it.name, name: it.displayName || it.name, count: it.count,
+        block: Boolean(b.registry && b.registry.blocksByName[it.name]),
+        wear: it.maxDurability ? Math.max(0, Math.min(1, 1 - (it.durabilityUsed || 0) / it.maxDurability)) : null
+      }).filter(Boolean)
+    };
+  }
+
+  getPlayers() {
+    const inst = this.primaryBot;
+    const b = inst && inst.bot;
+    if (!b || !b.players) return { online: false, players: [] };
+    const near = new Map(inst.getSummary().nearby_players.map(p => [p.username, p.distance]));
+    return {
+      online: true,
+      players: Object.values(b.players).filter(p => p && /^\.?\w{2,16}$/.test(p.username)).slice(0, 300)
+        .map(p => ({ username: p.username, ping: p.ping, distance: near.has(p.username) ? near.get(p.username) : null }))
     };
   }
 
@@ -1154,6 +1311,28 @@ class Minecraft247Bot {
     if (path === '/api/bot/recover_afk') {
       if (!primary) return { success: false, error: 'Asosiy bot mavjud emas' };
       return primary.recoverAfk();
+    }
+
+    // AFK taymeri: {delay: "45m"} yoki {cancel: true}
+    if (path === '/api/bot/afk_timer') {
+      if (!primary) return { success: false, error: 'Bot topilmadi' };
+      if (payload.cancel) {
+        primary.scheduleAfk(null);
+        return { success: true, message: 'Taymer bekor qilindi' };
+      }
+      const ms = parseDelay(String(payload.delay || '').replace(/\s+/g, ''));
+      if (!ms) return { success: false, error: 'Vaqtni 30s, 45m yoki 3h ko\'rinishida yoz' };
+      primary.scheduleAfk(ms);
+      return { success: true, message: `Bot ${payload.delay} dan keyin AFK ga boradi` };
+    }
+
+    if (path === '/api/settings') {
+      const values = this.settings.update(payload);
+      this.bots.forEach(b => {
+        b.chatManager.setOwners(values.owners);
+        b.chatGames.delayMs = values.gameDelaySec * 1000;
+      });
+      return { success: true, message: 'Saqlandi', settings: values };
     }
 
     // Shardlarni tekshirish yoki qo'lda qo'shish
@@ -1193,6 +1372,7 @@ class Minecraft247Bot {
         b.captchaKicks = 0;
         if (!b.bot) b.start(); // ulangan botni uzib qo'ymaslik
       });
+      if (primary && primary.ban) return { success: false, error: 'Bot ban olgan: muddat tugagach o\'zi kiradi' };
       return { success: true, message: 'Botlar ishga tushirildi.' };
     }
 
@@ -1212,6 +1392,16 @@ class Minecraft247Bot {
 
       const ok = primary.safeChat(normalized, false);
       return { success: ok, message: ok ? `Buyruq yuborildi: ${normalized}` : 'Buyruq bloklandi (navbatda)' };
+    }
+
+    // Ban muddatidan oldin tekshirish (masalan staff bandan chiqargan bo'lsa)
+    if (path === '/api/bot/unban_check') {
+      if (!primary || !primary.ban) return { success: false, error: 'Bot ban holatida emas' };
+      primary.clearBan();
+      primary.manualStopped = false;
+      primary.note('ban', 'Egasi so\'rovi bilan ban qayta tekshirilmoqda');
+      primary.start();
+      return { success: true, message: 'Tekshirilmoqda: ban tugagan bo\'lsa kiradi, bo\'lmasa yana kutadi' };
     }
 
     // Captcha kodi (egasi rasmga qarab kiritadi)
@@ -1269,6 +1459,7 @@ class Minecraft247Bot {
   stop() {
     console.log('[System] Tizim to\'xtatilmoqda...');
     this.bots.forEach(b => b.stop());
+    this.activity.flush();
     this.webServer.stop();
   }
 }

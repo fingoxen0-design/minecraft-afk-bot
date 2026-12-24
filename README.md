@@ -7,6 +7,8 @@ Ushbu loyiha shaxsiy kompyuterni yoqib qo'ymasdan:
 4. **Yashil tugma**: menyu ochilsa (masalan `/tpaccept` tasdig'i) yashil tugmani bosadi, savdo menyulariga tegmaydi (`AUTO_GREEN`);
 5. **Joyni eslab qolish**: `/home`, `/spawn`, `/tpa` dan keyin bot o'sha yerda qoladi, o'zicha `/afk` ga qaytmaydi. `!afk` - hoziroq, `!afk 12s` / `30m` / `12h` - shuncha vaqtdan keyin AFK ga boradi;
 6. **CHATGAMES**: matematika, trivia, so'z o'yinlari va son topishga javob beradi, bilmagan javobini serverdan o'rganadi (`CHAT_GAMES`);
+   - **Ban**: ban xabari kelsa bot darrov chiqadi, oxirgi loglarni saqlaydi, dashboardda teskari sanoq ko'rsatadi va muddat tugagach o'zi qaytadi;
+   - **Dashboard**: ko'chirish, AFK taymeri, chat, sumka, o'yinchilar, tarix va shard grafigi, jonli sozlamalar;
 7. **4 ta alohida Ovoz Berish (Vote) taymerlari va monitoringi**;
 8. **Render Anti-Sleep (KeepAlive)** orqali bepul serverni 24/7 uyg'oq saqlash;
 9. **Veb Dashboard va Jonli Terminal** (`/` yoki `/logs`) orqali real-vaqtda loglarni kuzatish va botni boshqarish uchun ishlab chiqilgan.

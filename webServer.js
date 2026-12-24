@@ -11,6 +11,8 @@ class LogBuffer {
     this.maxSeconds = maxHours * 3600;
     this.maxEntries = maxEntries;
     this.entries = [];
+    this.nextId = 1;
+    this.boot = Date.now();
   }
 
   add(message, level = 'INFO') {
@@ -27,6 +29,7 @@ class LogBuffer {
     }
 
     this.entries.push({
+      id: this.nextId++,
       timestamp: now,
       time: timeStr,
       level: level,
@@ -51,7 +54,7 @@ class LogBuffer {
   }
 }
 
-const globalLogBuffer = new LogBuffer(2.0, 1500);
+const globalLogBuffer = new LogBuffer(24.0, 1500);
 
 // console.log va console.error ni ushlab LogBuffer ga yozish
 const originalLog = console.log;
@@ -188,17 +191,43 @@ class WebServer {
           const uptime = Math.floor((Date.now() - this.startTime) / 1000);
           const since = parseFloat(parsedUrl.searchParams.get('since') || '0');
           const limit = parseInt(parsedUrl.searchParams.get('limit') || '0', 10);
-          const logs = globalLogBuffer.getLogs(since, limit);
+          const after = parseInt(parsedUrl.searchParams.get('after') || '0', 10);
+          const logs = globalLogBuffer.getLogs(since, limit).filter(l => l.id > after);
+          if (parsedUrl.searchParams.has('after')) {
+            sendJson(200, { boot: globalLogBuffer.boot, logs });
+            return;
+          }
           const data = this.getStatusCallback ? this.getStatusCallback() : {};
           sendJson(200, {
             status: 'healthy',
             uptime: uptime,
             count: logs.length,
             total_count: globalLogBuffer.entries.length,
-            window_hours: 2.0,
+            window_hours: 24.0,
             data: data,
             logs: logs
           });
+          return;
+        }
+
+        if (cleanPath === '/api/state') {
+          sendJson(200, { boot: globalLogBuffer.boot, now: Date.now(), uptime: Math.floor((Date.now() - this.startTime) / 1000), data: this.getStatusCallback ? this.getStatusCallback() : {} });
+          return;
+        }
+
+        if ((cleanPath === '/api/inventory' || cleanPath === '/api/players') && this.supervisor) {
+          sendJson(200, cleanPath === '/api/inventory' ? this.supervisor.getInventory() : this.supervisor.getPlayers());
+          return;
+        }
+
+        if (cleanPath === '/api/activity') {
+          sendJson(200, this.supervisor && this.supervisor.activity ? { ...this.supervisor.activity.getSummary(), chart: this.supervisor.shardTracker.getChart() } : { events: [], stats: {}, ban_report: null });
+          return;
+        }
+
+        if (cleanPath === '/api/ban_report') {
+          const report = this.supervisor && this.supervisor.activity && this.supervisor.activity.banReport;
+          sendJson(report ? 200 : 404, report || { error: 'Ban hisoboti yo\'q' });
           return;
         }
 
